@@ -1,0 +1,281 @@
+# FIFA Street 2 Android: build APK, tanda tangan dengan keystore dari secret, lalu rilis otomatis.
+#
+# Cara pakai tanpa git: unggah project.zip ke root repo lewat web (Add file -> Upload files). Workflow mengekstraknya
+# di runner (isi .github/ di dalam zip dilewati, jadi file yml ini diganti manual lewat web kalau berubah).
+#
+# Kapan jalan:
+#   - push ke main/master (selain perubahan .md)  -> membaca APP_VERSION di src/common/version.h. Bila rilis v<versi>
+#     BELUM ada: rilis resmi v<versi> dibuat otomatis (tag dibuat workflow, APK: FIFAStreet2-<versi>.apk, isi "yang baru"
+#     diambil dari bagian versi itu di CHANGELOG.md). Bila sudah ada: hanya build + artifact (rilis lama tidak ditimpa;
+#     naikkan APP_VERSION untuk merilis lagi).
+#   - tag v*  (mis. v0.1.1)                       -> sama, tapi nomor tag HARUS sama dengan APP_VERSION
+#   - manual (Actions -> Build -> Run workflow)   -> seperti push; "publish" dimatikan = hanya artifact;
+#     "beta" dinyalakan = pre-release uji "beta-<sha>" (tidak dianggap pembaruan oleh aplikasi; 5 terbaru disimpan)
+#
+# Secret yang dibutuhkan (Settings -> Secrets and variables -> Actions -> New repository secret):
+#   XBE_KEY            kunci untuk ci/default.xbe.enc
+#   KEYSTORE64         isi file .jks yang di-base64 (satu baris)
+#   KEYSTORE_PASSWORD  password keystore
+#   KEY_ALIAS          alias kunci di keystore
+#   KEY_PASSWORD       password kunci
+# Rilis resmi WAJIB memakai KEYSTORE64: tanpa itu APK ditandatangani kunci debug milik runner yang berbeda tiap build,
+# sehingga Android menolak pembaruan dan pemain harus uninstall dulu. Pakai keystore YANG SAMA untuk semua rilis.
+# (Build uji/artifact tanpa KEYSTORE64 tetap jalan dengan kunci debug.)
+#
+# Membuat keystore dan KEYSTORE64 (di Git Bash / Termux), SEKALI saja dan simpan file .jks dengan aman:
+#   keytool -genkeypair -v -keystore fifa.jks -alias fifa -keyalg RSA -keysize 2048 -validity 10000
+#   base64 -w0 fifa.jks        # hasilnya ditempel ke secret KEYSTORE64
+# Jangan commit file .jks dan jangan tulis password di file ini.
+#
+# Membuat ci/default.xbe.enc dari default.xbe milik sendiri:
+#   openssl enc -aes-256-cbc -md sha256 -pbkdf2 -iter 200000 -salt -in default.xbe -out ci/default.xbe.enc -pass pass:KUNCI_KAMU
+
+name: Build
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Buat rilis otomatis (v<APP_VERSION>, bila belum ada)'
+        type: boolean
+        default: true
+      beta:
+        description: 'Pre-release uji beta-<sha> (bukan rilis resmi)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  XBE_SHA1: 9c59ced6a2e361ba7130bb0dbfdb9106026574d5
+  NDK_VERSION: 28.2.13676358
+  CMAKE_VERSION: 3.31.6
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Extract project.zip (kode diunggah sebagai zip lewat web)
+        shell: bash
+        run: |
+          Z="$(ls ./*.zip 2>/dev/null | head -1 || true)"
+          if [ -z "$Z" ]; then echo "Tidak ada .zip di root repo: memakai file repo apa adanya"; exit 0; fi
+          echo "Mengekstrak $Z (folder .github/ dan .git/ di dalam zip dilewati)"
+          python - "$Z" <<'PY'
+          import os, sys, zipfile
+          z = zipfile.ZipFile(sys.argv[1])
+          names = [n for n in z.namelist() if not n.endswith('/')]
+          strip = ''
+          if 'build.bat' not in names:
+              tops = {n.split('/')[0] for n in names}
+              if len(tops) == 1 and (next(iter(tops)) + '/build.bat') in names:
+                  strip = next(iter(tops)) + '/'
+          count = 0
+          for n in names:
+              r = n[len(strip):]
+              if r.startswith(('.github/', '.git/', '__MACOSX/', '/')) or '..' in r.split('/'):
+                  continue
+              d = os.path.dirname(r)
+              if d:
+                  os.makedirs(d, exist_ok=True)
+              with z.open(n) as src, open(r, 'wb') as dst:
+                  dst.write(src.read())
+              count += 1
+          print('diekstrak', count, 'file')
+          PY
+
+      - name: Check the repo files
+        shell: bash
+        run: |
+          missing=0
+          for f in ci/default.xbe.enc ci/release-notes.md config/game.toml tools/ensure_symbols.py tools/game_hooks.toml \
+                   sdk/xdk/5849/layout.toml gradlew.bat build.bat app/build.gradle CATATAN_BUG.md CHANGELOG.md src/common/version.h; do
+            if [ ! -f "$f" ]; then echo "::error::File wajib tidak ada: $f"; missing=1; fi
+          done
+          if [ -f assets/default.xbe ]; then echo "::error::assets/default.xbe ada di repo; hapus (jangan di-commit)"; missing=1; fi
+          exit $missing
+
+      - name: Version
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APPVER="$(sed -n 's/.*APP_VERSION[[:space:]]*"\([0-9]*\.[0-9]*\.[0-9]*\)".*/\1/p' src/common/version.h | head -1)"
+          if [ -z "$APPVER" ]; then echo "::error::APP_VERSION (x.y.z) tidak terbaca di src/common/version.h"; exit 1; fi
+          SHORT="${GITHUB_SHA::7}"
+          PRE=false; VERBOSE=false; PUBLISH=true
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VER="${GITHUB_REF_NAME#v}"; TAG="$GITHUB_REF_NAME"
+            if [ "$VER" != "$APPVER" ]; then
+              echo "::error::Tag $TAG tidak sama dengan APP_VERSION $APPVER di src/common/version.h"; exit 1
+            fi
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.beta }}" = "true" ]; then
+            VER="beta-$SHORT"; TAG="beta-$SHORT"; PRE=true
+          else
+            VER="$APPVER"; TAG="v$APPVER"
+          fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.publish }}" != "true" ]; then PUBLISH=false; fi
+          if [ "$PRE" = "false" ] && [ "$PUBLISH" = "true" ] && gh release view "$TAG" > /dev/null 2>&1; then
+            echo "::warning::Rilis $TAG sudah ada, tidak ditimpa. Naikkan APP_VERSION di src/common/version.h untuk rilis baru; build ini hanya jadi artifact."
+            PUBLISH=false
+          fi
+          {
+            echo "VER=$VER"; echo "TAG=$TAG"; echo "PRE=$PRE"; echo "VERBOSE=$VERBOSE"; echo "PUBLISH=$PUBLISH"
+            echo "VERCODE=${{ github.run_number }}"
+          } >> "$GITHUB_ENV"
+          echo "Versi: $VER (code ${{ github.run_number }}), tag $TAG, pre-release $PRE, publish $PUBLISH"
+
+      - name: Decrypt default.xbe
+        shell: bash
+        env:
+          XBE_KEY: ${{ secrets.XBE_KEY }}
+        run: |
+          if [ -z "$XBE_KEY" ]; then echo "::error::Secret XBE_KEY belum diisi"; exit 1; fi
+          mkdir -p assets
+          openssl enc -d -aes-256-cbc -md sha256 -pbkdf2 -iter 200000 -in ci/default.xbe.enc -out assets/default.xbe -pass env:XBE_KEY
+          echo "$XBE_SHA1 *assets/default.xbe" | sha1sum -c -
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK (platform, NDK, CMake)
+        shell: cmd
+        run: |
+          if not defined ANDROID_HOME set "ANDROID_HOME=%ANDROID_SDK_ROOT%"
+          if not defined ANDROID_HOME (echo ::error::ANDROID_HOME tidak ada di runner & exit /b 1)
+          echo ANDROID_HOME=%ANDROID_HOME%>>"%GITHUB_ENV%"
+          set "SM=%ANDROID_HOME%\cmdline-tools\latest\bin\sdkmanager.bat"
+          if not exist "%SM%" (echo ::error::sdkmanager tidak ditemukan di %SM% & exit /b 1)
+          (for /l %%i in (1,1,40) do @echo y) | call "%SM%" --licenses >nul
+          call "%SM%" "platforms;android-34" "build-tools;34.0.0" "ndk;%NDK_VERSION%" "cmake;%CMAKE_VERSION%" >nul || exit /b 1
+
+      - name: Keystore
+        shell: bash
+        env:
+          KEYSTORE64: ${{ secrets.KEYSTORE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE64" ]; then
+            if [ "$PUBLISH" = "true" ] && [ "$PRE" = "false" ]; then
+              echo "::error::KEYSTORE64 kosong. Rilis resmi harus ditandatangani keystore tetap, kalau tidak pemain harus uninstall tiap update. Isi secret KEYSTORE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD (cara membuatnya ada di header file ini)."
+              exit 1
+            fi
+            echo "::warning::KEYSTORE64 kosong: APK ditandatangani kunci debug (bukan untuk dirilis)"
+            exit 0
+          fi
+          if [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::KEYSTORE64 ada, tapi KEYSTORE_PASSWORD, KEY_ALIAS atau KEY_PASSWORD kosong"; exit 1
+          fi
+          JKS="$RUNNER_TEMP/release.jks"
+          printf '%s' "$KEYSTORE64" | tr -d ' \r\n' | base64 -d > "$JKS"
+          keytool -list -keystore "$JKS" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null \
+            || { echo "::error::Keystore tidak bisa dibuka (base64, password, atau alias salah)"; exit 1; }
+          echo "BLACK_KEYSTORE=$(cygpath -m "$JKS")" >> "$GITHUB_ENV"
+          echo "Keystore OK, alias $KEY_ALIAS"
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Build (build.bat, 30-90 menit)
+        shell: cmd
+        env:
+          BLACK_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          BLACK_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          BLACK_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set "GRADLE_ARGS=-PversionCode=%VERCODE% -PversionName=%VER% -PgithubRepo=%GITHUB_REPOSITORY%"
+          if "%VERBOSE%"=="true" set "GRADLE_ARGS=%GRADLE_ARGS% -PverboseLog"
+          call build.bat
+
+      - name: Verify and name the APK
+        shell: bash
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          [ -f "$APK" ] || { echo "::error::APK tidak ada: $APK"; exit 1; }
+          mkdir -p dist
+          OUT="dist/FIFAStreet2-$VER.apk"
+          cp "$APK" "$OUT"
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          java -jar "$BT/lib/apksigner.jar" verify --verbose --print-certs "$OUT" | grep -v "^WARNING" | head -12
+          echo "APK_PATH=$OUT" >> "$GITHUB_ENV"
+          ls -l "$OUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FIFAStreet2-${{ env.VER }}
+          path: ${{ env.APK_PATH }}
+          retention-days: 30
+
+      - name: Release notes
+        if: env.PUBLISH == 'true'
+        shell: bash
+        run: |
+          sed -e "s|{{REPO}}|${{ github.repository }}|g" -e "s|{{VERSION}}|$VER|g" ci/release-notes.md > release-body.md
+          if [ "$PRE" = "false" ]; then
+            # "yang baru" = bagian versi ini di CHANGELOG.md. Judulnya sengaja "What's Changed": dialog pembaruan di
+            # aplikasi membaca daftar dari bagian itu.
+            tr -d '\r' < CHANGELOG.md | awk -v v="$VER" '
+              /^## / { if (found) exit; if ($0 == "## " v || index($0, "## " v " ") == 1) found = 1; next }
+              found { print }' | sed '/./,$!d' > section.md
+            if ! grep -q '^- ' section.md; then
+              echo "::error::CHANGELOG.md tidak punya bagian '## $VER' berisi daftar '- ...'"; exit 1
+            fi
+            {
+              echo; echo "## What's Changed"; echo; cat section.md; echo
+              echo "**Full Changelog**: https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md"
+            } >> release-body.md
+          else
+            {
+              echo; echo "## Perubahan"
+              git log -n 10 --pretty='- %s (%h)'
+              echo; echo "Build uji, bukan rilis resmi."
+            } >> release-body.md
+          fi
+
+      - name: Release
+        if: env.PUBLISH == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          target_commitish: ${{ github.sha }}
+          name: FIFA Street 2 for Android ${{ env.VER }}
+          body_path: release-body.md
+          prerelease: ${{ env.PRE == 'true' }}
+          make_latest: ${{ env.PRE == 'false' }}
+          files: ${{ env.APK_PATH }}
+
+      - name: Hapus pre-release beta lama (sisakan 5)
+        if: env.PUBLISH == 'true' && env.PRE == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --limit 100 --json tagName,isPrerelease,createdAt \
+            --jq '[.[] | select(.isPrerelease and (.tagName | (startswith("beta-") or startswith("dev-"))))] | sort_by(.createdAt) | reverse | .[5:] | .[].tagName' |
+          while read -r t; do
+            [ -n "$t" ] && gh release delete "$t" --cleanup-tag --yes && echo "dihapus: $t"
+          done
+          exit 0
