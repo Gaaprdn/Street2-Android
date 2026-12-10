@@ -18,9 +18,9 @@
 #   KEYSTORE_PASSWORD  password keystore
 #   KEY_ALIAS          alias kunci di keystore
 #   KEY_PASSWORD       password kunci
-# Rilis resmi WAJIB memakai KEYSTORE64: tanpa itu APK ditandatangani kunci debug milik runner yang berbeda tiap build,
-# sehingga Android menolak pembaruan dan pemain harus uninstall dulu. Pakai keystore YANG SAMA untuk semua rilis.
-# (Build uji/artifact tanpa KEYSTORE64 tetap jalan dengan kunci debug.)
+# Semua build WAJIB memakai KEYSTORE64: kunci debug milik runner berbeda tiap build, sehingga Android menolak pembaruan
+# dan pemain harus uninstall dulu (app/build.gradle sengaja menggagalkan build release tanpa keystore).
+# Pakai keystore YANG SAMA untuk semua rilis.
 #
 # Membuat keystore dan KEYSTORE64 (di Git Bash / Termux), SEKALI saja dan simpan file .jks dengan aman:
 #   keytool -genkeypair -v -keystore fifa.jks -alias fifa -keyalg RSA -keysize 2048 -validity 10000
@@ -72,6 +72,8 @@ jobs:
       - name: Extract project.zip (kode diunggah sebagai zip lewat web)
         shell: bash
         run: |
+          N="$(ls ./*.zip 2>/dev/null | wc -l)"
+          if [ "$N" -gt 1 ]; then echo "::error::Ada $N file .zip di root repo, sisakan tepat satu:"; ls ./*.zip; exit 1; fi
           Z="$(ls ./*.zip 2>/dev/null | head -1 || true)"
           if [ -z "$Z" ]; then echo "Tidak ada .zip di root repo: memakai file repo apa adanya"; exit 0; fi
           echo "Mengekstrak $Z (folder .github/ dan .git/ di dalam zip dilewati)"
@@ -174,12 +176,8 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE64" ]; then
-            if [ "$PUBLISH" = "true" ] && [ "$PRE" = "false" ]; then
-              echo "::error::KEYSTORE64 kosong. Rilis resmi harus ditandatangani keystore tetap, kalau tidak pemain harus uninstall tiap update. Isi secret KEYSTORE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD (cara membuatnya ada di header file ini)."
-              exit 1
-            fi
-            echo "::warning::KEYSTORE64 kosong: APK ditandatangani kunci debug (bukan untuk dirilis)"
-            exit 0
+            echo "::error::KEYSTORE64 kosong. Setiap build release harus ditandatangani keystore tetap (app/build.gradle menolak kunci debug), kalau tidak pemain harus uninstall tiap update. Isi secret KEYSTORE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD (cara membuatnya ada di header file ini)."
+            exit 1
           fi
           if [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
             echo "::error::KEYSTORE64 ada, tapi KEYSTORE_PASSWORD, KEY_ALIAS atau KEY_PASSWORD kosong"; exit 1
