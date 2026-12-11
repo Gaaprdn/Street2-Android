@@ -12,7 +12,11 @@
 #   - manual (Actions -> Build -> Run workflow)   -> seperti push; "publish" dimatikan = hanya artifact;
 #     "beta" dinyalakan = pre-release uji "beta-<sha>" (tidak dianggap pembaruan oleh aplikasi; 5 terbaru disimpan)
 #
+# Build jalan di repo PRIVATE (PrdnID/FifaStreet2-Android); rilis + APK dipublikasikan ke repo PUBLIK RELEASE_REPO
+#   (PrdnID/FS2-Android). Update checker di aplikasi membaca rilis dari repo publik itu.
+#
 # Secret yang dibutuhkan (Settings -> Secrets and variables -> Actions -> New repository secret):
+#   RELEASE_TOKEN      fine-grained PAT, hanya untuk repo PrdnID/FS2-Android, izin Contents: Read and write
 #   XBE_KEY            kunci untuk ci/default.xbe.enc
 #   KEYSTORE64         isi file .jks yang di-base64 (satu baris)
 #   KEYSTORE_PASSWORD  password keystore
@@ -56,6 +60,7 @@ permissions:
   contents: write
 
 env:
+  RELEASE_REPO: PrdnID/FS2-Android
   XBE_SHA1: 9c59ced6a2e361ba7130bb0dbfdb9106026574d5
   NDK_VERSION: 28.2.13676358
   CMAKE_VERSION: 3.31.6
@@ -114,8 +119,9 @@ jobs:
       - name: Version
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
+          if [ -z "$GH_TOKEN" ]; then echo "::error::Secret RELEASE_TOKEN belum diisi"; exit 1; fi
           APPVER="$(sed -n 's/.*APP_VERSION[[:space:]]*"\([0-9]*\.[0-9]*\.[0-9]*\)".*/\1/p' src/common/version.h | head -1)"
           if [ -z "$APPVER" ]; then echo "::error::APP_VERSION (x.y.z) tidak terbaca di src/common/version.h"; exit 1; fi
           SHORT="${GITHUB_SHA::7}"
@@ -131,7 +137,7 @@ jobs:
             VER="$APPVER"; TAG="v$APPVER"
           fi
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.publish }}" != "true" ]; then PUBLISH=false; fi
-          if [ "$PRE" = "false" ] && [ "$PUBLISH" = "true" ] && gh release view "$TAG" > /dev/null 2>&1; then
+          if [ "$PRE" = "false" ] && [ "$PUBLISH" = "true" ] && gh release view "$TAG" -R "$RELEASE_REPO" > /dev/null 2>&1; then
             echo "::warning::Rilis $TAG sudah ada, tidak ditimpa. Naikkan APP_VERSION di src/common/version.h untuk rilis baru; build ini hanya jadi artifact."
             PUBLISH=false
           fi
@@ -204,7 +210,7 @@ jobs:
           BLACK_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           BLACK_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          set "GRADLE_ARGS=-PversionCode=%VERCODE% -PversionName=%VER% -PgithubRepo=%GITHUB_REPOSITORY%"
+          set "GRADLE_ARGS=-PversionCode=%VERCODE% -PversionName=%VER% -PgithubRepo=%RELEASE_REPO%"
           if "%VERBOSE%"=="true" set "GRADLE_ARGS=%GRADLE_ARGS% -PverboseLog"
           call build.bat
 
@@ -231,7 +237,7 @@ jobs:
         if: env.PUBLISH == 'true'
         shell: bash
         run: |
-          sed -e "s|{{REPO}}|${{ github.repository }}|g" -e "s|{{VERSION}}|$VER|g" ci/release-notes.md > release-body.md
+          sed -e "s|{{REPO}}|$RELEASE_REPO|g" -e "s|{{VERSION}}|$VER|g" ci/release-notes.md > release-body.md
           if [ "$PRE" = "false" ]; then
             # "yang baru" = bagian versi ini di CHANGELOG.md. Judulnya sengaja "What's Changed": dialog pembaruan di
             # aplikasi membaca daftar dari bagian itu.
@@ -243,7 +249,7 @@ jobs:
             fi
             {
               echo; echo "## What's Changed"; echo; cat section.md; echo
-              echo "**Full Changelog**: https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md"
+              echo "**Full Changelog**: https://github.com/$RELEASE_REPO/releases"
             } >> release-body.md
           else
             {
@@ -257,8 +263,9 @@ jobs:
         if: env.PUBLISH == 'true'
         uses: softprops/action-gh-release@v2
         with:
+          repository: ${{ env.RELEASE_REPO }}
+          token: ${{ secrets.RELEASE_TOKEN }}
           tag_name: ${{ env.TAG }}
-          target_commitish: ${{ github.sha }}
           name: FIFA Street 2 for Android ${{ env.VER }}
           body_path: release-body.md
           prerelease: ${{ env.PRE == 'true' }}
@@ -269,11 +276,11 @@ jobs:
         if: env.PUBLISH == 'true' && env.PRE == 'true'
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
-          gh release list --limit 100 --json tagName,isPrerelease,createdAt \
+          gh release list -R "$RELEASE_REPO" --limit 100 --json tagName,isPrerelease,createdAt \
             --jq '[.[] | select(.isPrerelease and (.tagName | (startswith("beta-") or startswith("dev-"))))] | sort_by(.createdAt) | reverse | .[5:] | .[].tagName' |
           while read -r t; do
-            [ -n "$t" ] && gh release delete "$t" --cleanup-tag --yes && echo "dihapus: $t"
+            [ -n "$t" ] && gh release delete "$t" -R "$RELEASE_REPO" --cleanup-tag --yes && echo "dihapus: $t"
           done
           exit 0
