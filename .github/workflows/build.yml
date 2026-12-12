@@ -12,6 +12,11 @@
 #   - manual (Actions -> Build -> Run workflow)   -> seperti push; "publish" dimatikan = hanya artifact;
 #     "beta" dinyalakan = pre-release uji "beta-<sha>" (tidak dianggap pembaruan oleh aplikasi; 5 terbaru disimpan)
 #
+# BUILD DEVBUG (src/common/version.h berisi APP_VERSION_SUFFIX ".devbug"): hanya build + artifact di repo PRIVATE.
+#   TIDAK PERNAH dirilis ke repo publik: PUBLISH dipaksa false (juga bila "beta"/"publish" dinyalakan), tag v* ditolak,
+#   dan -PversionName/-PgithubRepo tidak dikirim ke Gradle (app/build.gradle menolak keduanya untuk devbug).
+#   APK: artifact FIFAStreet2-<versi>.devbug di tab Actions.
+#
 # Build jalan di repo PRIVATE (PrdnID/FifaStreet2-Android); rilis + APK dipublikasikan ke repo PUBLIK RELEASE_REPO
 #   (PrdnID/FS2-Android). Update checker di aplikasi membaca rilis dari repo publik itu.
 #
@@ -125,8 +130,15 @@ jobs:
           APPVER="$(sed -n 's/.*APP_VERSION[[:space:]]*"\([0-9]*\.[0-9]*\.[0-9]*\)".*/\1/p' src/common/version.h | head -1)"
           if [ -z "$APPVER" ]; then echo "::error::APP_VERSION (x.y.z) tidak terbaca di src/common/version.h"; exit 1; fi
           SHORT="${GITHUB_SHA::7}"
-          PRE=false; VERBOSE=false; PUBLISH=true
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+          PRE=false; VERBOSE=false; PUBLISH=true; DEVBUG=false
+          if grep -Eq 'APP_VERSION_SUFFIX[[:space:]]+"\.devbug"' src/common/version.h; then DEVBUG=true; fi
+          if [ "$DEVBUG" = "true" ]; then
+            if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+              echo "::error::Build devbug tidak boleh dirilis (tag $GITHUB_REF_NAME ditolak). Devbug tidak dirilis ke $RELEASE_REPO."; exit 1
+            fi
+            VER="$APPVER.devbug"; TAG="devbug-$SHORT"; PUBLISH=false
+            echo "::warning::Build devbug $VER: hanya artifact, TIDAK dirilis ke $RELEASE_REPO."
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             VER="${GITHUB_REF_NAME#v}"; TAG="$GITHUB_REF_NAME"
             if [ "$VER" != "$APPVER" ]; then
               echo "::error::Tag $TAG tidak sama dengan APP_VERSION $APPVER di src/common/version.h"; exit 1
@@ -137,12 +149,13 @@ jobs:
             VER="$APPVER"; TAG="v$APPVER"
           fi
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.publish }}" != "true" ]; then PUBLISH=false; fi
+          if [ "$DEVBUG" = "true" ]; then PUBLISH=false; fi
           if [ "$PRE" = "false" ] && [ "$PUBLISH" = "true" ] && gh release view "$TAG" -R "$RELEASE_REPO" > /dev/null 2>&1; then
             echo "::warning::Rilis $TAG sudah ada, tidak ditimpa. Naikkan APP_VERSION di src/common/version.h untuk rilis baru; build ini hanya jadi artifact."
             PUBLISH=false
           fi
           {
-            echo "VER=$VER"; echo "TAG=$TAG"; echo "PRE=$PRE"; echo "VERBOSE=$VERBOSE"; echo "PUBLISH=$PUBLISH"
+            echo "VER=$VER"; echo "TAG=$TAG"; echo "PRE=$PRE"; echo "VERBOSE=$VERBOSE"; echo "PUBLISH=$PUBLISH"; echo "DEVBUG=$DEVBUG"
             echo "VERCODE=${{ github.run_number }}"
           } >> "$GITHUB_ENV"
           echo "Versi: $VER (code ${{ github.run_number }}), tag $TAG, pre-release $PRE, publish $PUBLISH"
@@ -210,7 +223,8 @@ jobs:
           BLACK_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           BLACK_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          set "GRADLE_ARGS=-PversionCode=%VERCODE% -PversionName=%VER% -PgithubRepo=%RELEASE_REPO%"
+          set "GRADLE_ARGS=-PversionCode=%VERCODE%"
+          if not "%DEVBUG%"=="true" set "GRADLE_ARGS=%GRADLE_ARGS% -PversionName=%VER% -PgithubRepo=%RELEASE_REPO%"
           if "%VERBOSE%"=="true" set "GRADLE_ARGS=%GRADLE_ARGS% -PverboseLog"
           call build.bat
 
@@ -234,7 +248,7 @@ jobs:
           retention-days: 30
 
       - name: Release notes
-        if: env.PUBLISH == 'true'
+        if: env.PUBLISH == 'true' && env.DEVBUG != 'true'
         shell: bash
         run: |
           sed -e "s|{{REPO}}|$RELEASE_REPO|g" -e "s|{{VERSION}}|$VER|g" ci/release-notes.md > release-body.md
@@ -260,7 +274,7 @@ jobs:
           fi
 
       - name: Release
-        if: env.PUBLISH == 'true'
+        if: env.PUBLISH == 'true' && env.DEVBUG != 'true'
         uses: softprops/action-gh-release@v2
         with:
           repository: ${{ env.RELEASE_REPO }}
@@ -273,7 +287,7 @@ jobs:
           files: ${{ env.APK_PATH }}
 
       - name: Hapus pre-release beta lama (sisakan 5)
-        if: env.PUBLISH == 'true' && env.PRE == 'true'
+        if: env.PUBLISH == 'true' && env.DEVBUG != 'true' && env.PRE == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
