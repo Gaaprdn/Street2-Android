@@ -12,10 +12,10 @@
 #   - manual (Actions -> Build -> Run workflow)   -> seperti push; "publish" dimatikan = hanya artifact;
 #     "beta" dinyalakan = pre-release uji "beta-<sha>" (tidak dianggap pembaruan oleh aplikasi; 5 terbaru disimpan)
 #
-# BUILD DEVBUG (src/common/version.h berisi APP_VERSION_SUFFIX ".devbug"): hanya build + artifact di repo PRIVATE.
+# BUILD DEVBUG (src/common/version.h berisi APP_VERSION_SUFFIX ".devbug<angka>", mis. ".devbug7"): hanya build + artifact di repo PRIVATE.
 #   TIDAK PERNAH dirilis ke repo publik: PUBLISH dipaksa false (juga bila "beta"/"publish" dinyalakan), tag v* ditolak,
 #   dan -PversionName/-PgithubRepo tidak dikirim ke Gradle (app/build.gradle menolak keduanya untuk devbug).
-#   APK: artifact FIFAStreet2-<versi>.devbug di tab Actions.
+#   APK: artifact FIFAStreet2-<versi>.devbug<angka> di tab Actions.
 #
 # Build jalan di repo PRIVATE (PrdnID/FifaStreet2-Android); rilis + APK dipublikasikan ke repo PUBLIK RELEASE_REPO
 #   (PrdnID/FS2-Android). Update checker di aplikasi membaca rilis dari repo publik itu.
@@ -131,12 +131,13 @@ jobs:
           if [ -z "$APPVER" ]; then echo "::error::APP_VERSION (x.y.z) tidak terbaca di src/common/version.h"; exit 1; fi
           SHORT="${GITHUB_SHA::7}"
           PRE=false; VERBOSE=false; PUBLISH=true; DEVBUG=false
-          if grep -Eq 'APP_VERSION_SUFFIX[[:space:]]+"\.devbug"' src/common/version.h; then DEVBUG=true; fi
+          if grep -Eq 'APP_VERSION_SUFFIX[[:space:]]+"\.devbug[0-9]*"' src/common/version.h; then DEVBUG=true; fi
           if [ "$DEVBUG" = "true" ]; then
             if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
               echo "::error::Build devbug tidak boleh dirilis (tag $GITHUB_REF_NAME ditolak). Devbug tidak dirilis ke $RELEASE_REPO."; exit 1
             fi
-            VER="$APPVER.devbug"; TAG="devbug-$SHORT"; PUBLISH=false
+            SUFFIX="$(sed -n 's/.*APP_VERSION_SUFFIX[[:space:]]*"\(\.devbug[0-9]*\)".*/\1/p' src/common/version.h | head -1)"
+            VER="$APPVER$SUFFIX"; TAG="devbug-$SHORT"; PUBLISH=false
             echo "::warning::Build devbug $VER: hanya artifact, TIDAK dirilis ke $RELEASE_REPO."
           elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             VER="${GITHUB_REF_NAME#v}"; TAG="$GITHUB_REF_NAME"
