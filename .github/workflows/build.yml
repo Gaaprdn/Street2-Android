@@ -281,7 +281,7 @@ jobs:
           repository: ${{ env.RELEASE_REPO }}
           token: ${{ secrets.RELEASE_TOKEN }}
           tag_name: ${{ env.TAG }}
-          name: FIFA Street 2 for Android ${{ env.VER }}
+          name: Street2 ${{ env.VER }}
           body_path: release-body.md
           prerelease: ${{ env.PRE == 'true' }}
           make_latest: ${{ env.PRE == 'false' }}
