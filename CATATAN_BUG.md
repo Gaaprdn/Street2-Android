@@ -34,3 +34,7 @@ Versi 0.1.0 Beta. Tahap 1 dan 2 selesai di kode; BELUM dibuild, BELUM diuji di H
   DUGAAN kuat: D3D_FvfShader = 0x2A1000 (disimpan ke [CDevice+0x794] di 0x29558B dalam fungsi 0x295190; jarak dari BeginPush sama dengan NBA).
   Belum diverifikasi: semuanya belum diuji di HP; cocokkan D3D__pDevice dan simbol lain dengan game.toml hasil build (tahap 3); nama di balik
   CDirectSoundStream_SetVolume/_Pause di XBE ini belum diperiksa.
+
+- 2026-12-18 (XBE terenkripsi dan signing): default.xbe.enc FIFA Street 2 dibuat (AES-256-CBC, pbkdf2 200000; dekripsi terverifikasi SHA-1 9c59ced6...)
+  dan ikut dikirim di street2.zip (root; workflow menyalinnya ke ci/). Baris HAPUS untuk default.xbe.enc dibuang dari HAPUS.txt.
+  Keystore rilis baru (street2-release.jks, alias street2) dan nilai secret GitHub dikirim terpisah, TIDAK masuk repo.

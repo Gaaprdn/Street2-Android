@@ -2,6 +2,3 @@
 # Baris lain hanya catatan. Bila ekstrak.yml belum menjalankannya, hapus manual di GitHub.
 # 0.1.0 (ganti ke FIFA Street 2): folder paket Java lama (kelas pindah ke Recomp/PrdnID/Street2).
 HAPUS: app/src/main/java/Recomp/PrdnID/NbaStreetV3
-# XBE terenkripsi milik NBA (SHA-1 beda). Buat yang baru dari default.xbe FIFA Street 2 (perintah ada di header build.yml).
-HAPUS: default.xbe.enc
-HAPUS: ci/default.xbe.enc
