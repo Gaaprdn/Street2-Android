@@ -1,3 +1,10 @@
+## 0.1.2 (Beta, belum dirilis)
+
+Tahap 3 (persiapan build): repo Street2 di GitHub ternyata belum lengkap (hanya file yang diubah sesi 1-4), sehingga build pertama gagal di
+langkah Recompiler ("tools does not appear to contain CMakeLists.txt"). street2.zip kali ini berisi SELURUH repo: basis port NBA Street V3 (0.1.18)
+ditimpa perubahan Street2 (identitas, netralisasi NBA, simbol 0.1.1, default.xbe.enc FIFA). Tidak ada perubahan kode game.
+Workflow build.yml dipasang manual di .github/workflows (ekstrak.yml tidak boleh mengubah .github).
+
 ## 0.1.1 (Beta, belum dirilis)
 
 Tahap 4 (sebagian): alamat simbol FIFA Street 2 diukur di default.xbe dan dimasukkan ke OVERRIDES di tools/ensure_symbols.py:

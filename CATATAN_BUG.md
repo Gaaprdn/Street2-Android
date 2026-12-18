@@ -1,7 +1,7 @@
 # Catatan bug dan riwayat (FIFA Street 2)
 
 ## Status
-Versi 0.1.0 Beta. Tahap 1 dan 2 selesai di kode; BELUM dibuild, BELUM diuji di HP. Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
+Versi 0.1.2 Beta. Tahap 1 dan 2 selesai di kode; BELUM dibuild, BELUM diuji di HP. Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
 
 ## Riwayat
 - 2026-12-18 (tahap 1 dan 2, 0.1.0):
@@ -38,3 +38,11 @@ Versi 0.1.0 Beta. Tahap 1 dan 2 selesai di kode; BELUM dibuild, BELUM diuji di H
 - 2026-12-18 (XBE terenkripsi dan signing): default.xbe.enc FIFA Street 2 dibuat (AES-256-CBC, pbkdf2 200000; dekripsi terverifikasi SHA-1 9c59ced6...)
   dan ikut dikirim di street2.zip (root; workflow menyalinnya ke ci/). Baris HAPUS untuk default.xbe.enc dibuang dari HAPUS.txt.
   Keystore rilis baru (street2-release.jks, alias street2) dan nilai secret GitHub dikirim terpisah, TIDAK masuk repo.
+
+- 2026-12-18 (tahap 3, 0.1.2): build pertama di GitHub Actions (windows-2022) GAGAL di [3/5] Recompiler: `cmake -S tools` tidak menemukan
+  tools/CMakeLists.txt. TERUKUR dari log: cek secret, dekripsi XBE, SHA-1, keystore, setup Java, SDK/NDK/CMake semuanya LOLOS.
+  Penyebab: repo main hanya berisi 78 file (perubahan sesi 1-4); sdk/ (kecuali kernel/files.cpp), tools/CMakeLists.txt dan sumber recompiler,
+  xbe_tool.py, xdvdfs.py, host_symbols.txt, gradlew, gradle/, app/src/main/assets tidak pernah masuk karena street2.zip hanya memuat file yang berubah.
+  Perbaikan: street2.zip penuh = repo NBA 0.1.18 (tanpa .github, ci, default.xbe.enc NBA) ditimpa file Street2, folder Java NBA dihapus.
+  Juga: ekstrak.yml gagal exit 11 karena street2.zip lama hanya berisi .github/* (dilewati unzip); build.yml dipasang manual.
+  Belum diverifikasi: build penuh (belum dijalankan di mesin ini; tidak ada NDK/Vulkan).

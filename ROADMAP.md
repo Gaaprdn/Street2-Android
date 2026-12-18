@@ -54,7 +54,7 @@ Tanda: [ ] belum, [~] selesai di kode tapi belum dibuild/dikonfirmasi, [x] seles
       - [x] 2f. Hook 0x2239F0 (NbaProjAspect) di `tools/game_hooks.toml` dicabut: alamat NBA.
       Selesai: tidak ada akses alamat NBA yang berjalan; `g++ -fsyntax-only` lolos. Kirim: street2.zip.
 
-- [ ] **3. Build pertama (tanpa override)**
+- [ ] **3. Build pertama (tanpa override)** (0.1.2: build pertama gagal karena repo belum lengkap; street2.zip penuh dikirim; menunggu pengguna mengekstrak lalu menjalankan build ulang)
       - [ ] 3a. Jalankan workflow / `build.bat`; `xbe_symbols` menulis `[symbols]` ke game.toml.
       - [ ] 3b. `tools/check_symbols.py` pada game.toml hasil build; catat semua yang 0.
       - [ ] 3c. APK jadi.
