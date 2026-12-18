@@ -1,3 +1,9 @@
+## 0.1.3 (Beta, belum dirilis)
+
+Tahap 0 selesai: daftar isi disc FIFA Street 2 diterima dari pengguna. Root disc hanya default.xbe dan folder data/. Deteksi data game
+(native/game_files.cpp) kini hanya menerima folder DATA (tebakan AUDIO dibuang, folder itu tidak ada di root); teks "missing" di src/common/game_info.cpp dan
+CLAUDE.md disesuaikan. Tidak ada perubahan lain.
+
 ## 0.1.2 (Beta, belum dirilis)
 
 Tahap 3 (persiapan build): repo Street2 di GitHub ternyata belum lengkap (hanya file yang diubah sesi 1-4), sehingga build pertama gagal di

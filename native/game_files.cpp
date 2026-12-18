@@ -113,14 +113,14 @@ std::vector<fs::path> AssetFolders() {
 }
 #endif
 
-// the disc's data folder, in any case: a copy off a FAT card may be lower case. DUGAAN (roadmap tahap 0): the xbe's strings name
-// AUDIO/ and data\ paths, so either folder counts until the real disc listing is known; the old NFS check was another game's
+// the disc's data folder, in any case: a copy off a FAT card may be lower case. TERUKUR (roadmap tahap 0, daftar isi disc FIFA Street 2
+// dari pengguna 2026-12-18): the disc root holds only default.xbe and the folder data/ (aptanims, audio, database, hud, movies, stadium).
 bool HasGameData(const fs::path& dir) {
     std::error_code ec;
     for (auto& e : fs::directory_iterator(dir, ec)) {
         std::string name = e.path().filename().string();
         std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return char(std::toupper(c)); });
-        if ((name == "AUDIO" || name == "DATA") && e.is_directory(ec)) return true;
+        if (name == "DATA" && e.is_directory(ec)) return true;
     }
     return false;
 }

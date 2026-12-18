@@ -57,3 +57,10 @@ Versi 0.1.2 Beta. Tahap 1 dan 2 selesai di kode; BELUM dibuild, BELUM diuji di H
   Sebab BELUM DIKETAHUI (DUGAAN: FIFA Street 2 tidak memakai DirectSoundStream, atau kodenya beda dari tanda tangan). Perlu default.xbe untuk memeriksa
   (cari pemanggil lewat tabel .XTLID dan string AST/BIG). Dampak jika dipakai game: suara streaming (musik/komentator) bisa diam; baru terlihat di tahap 5/6.
   Belum diverifikasi: APK belum dipasang di HP; tidak ada ISO.
+
+- 2026-12-18 (tahap 0, 0.1.3): daftar isi disc FIFA Street 2 diterima (isi_disc.txt, dari dvdlist.py di Termux). TERUKUR: root disc hanya `default.xbe` (3.293.184 byte,
+  sama dengan ukuran XBE yang diukur) dan folder `data/`; 130 entri, total sekitar 2,0 GB. Folder data/: aptanims, audio, database, hud, movies, stadium. Video di data/movies
+  berformat .vp6 (11 file; DUGAAN: VP6 milik EA, perlu dekoder di tahap 6; format dalamnya BELUM DIPERIKSA). Audio: .ast (AMBSTRM 230 MB, GBREAK, HUD, MiniHud, REPLAY) dan .big
+  (djdat/djhdr per bahasa bo/en/fr/ge/it/rr/sp, pcpadat/pcpahdr, loadloop, tuna); arti sebutan bahasa "bo" dan "rr" BELUM DIKETAHUI.
+  Perubahan kode: native/game_files.cpp HasGameData() hanya menerima folder DATA (AUDIO dibuang, tidak ada di root); game_info.cpp dan CLAUDE.md disesuaikan.
+  Belum diverifikasi: APK belum dipasang di HP, jadi deteksi folder di HP belum teruji; lima simbol DirectSoundStream bernilai 0 masih terbuka (lihat catatan tahap 3).

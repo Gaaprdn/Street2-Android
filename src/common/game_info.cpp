@@ -88,7 +88,7 @@ const app::GameInfo app::kGame = {
     .settings = "street2.toml",
     .splash = nullptr,
     .missing = L"Put the game in the PrdnID/Street2 folder on the phone's storage: its disc image (.iso), or default.xbe "
-               L"with the disc's AUDIO and data folders beside it.",
+               L"with the disc's data folder beside it.",
     .images = {{"default.xbe", "Street2"}},
     .options = {{"fps_overlay", nullptr, &game::Opt().fps_overlay},
                 {"graphics_quality", nullptr, &game::Opt().graphics_quality},

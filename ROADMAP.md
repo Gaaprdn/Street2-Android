@@ -28,8 +28,11 @@ Tanda: [ ] belum, [~] selesai di kode tapi belum dibuild/dikonfirmasi, [x] seles
 
 ## Tahap
 
-- [ ] **0. Data disc dan keputusan awal**
-      - [ ] 0a. Pengguna memberi ISO FIFA Street 2 (atau daftar isi disc: `python tools/xdvdfs.py <iso> ...`).
+- [x] **0. Data disc dan keputusan awal** (selesai 2026-12-18, 0.1.3)
+      - [x] 0a. Daftar isi disc diterima dari pengguna (isi_disc.txt, dari dvdlist.py): root = default.xbe + folder data/, 130 entri, total sekitar 2,0 GB.
+            data/: anims.big, datafile.big, initprgz.big, initstaz.big, loadart.big, locale.big, models.big, preloadz.big; aptanims/ (aptfnts.big, fe.viv, feart.big, ig.viv, splines.big);
+            audio/ (AMBSTRM.ast, djdat_*.big dan djhdr_*.big untuk bo/en/fr/ge/it/rr/sp, GBREAK.ast, GBREAKLC.ast, HUD.ast, MiniHud.ast, REPLAY.ast, loadloop.big, pcpadat.big 601 MB, pcpahdr.big, tuna.big);
+            database/db.big; hud/ (feman.big, fonts.big, ingame.big, widescrn.big); movies/ (11 file .vp6); stadium/ (11 file .big).
       - [x] 0b. Nama ditetapkan pengguna 2026-12-18: package `Recomp.PrdnID.Street2`, folder `PrdnID/Street2`, zip diganti jadi `street2.zip` (pengguna 2026-12-18).
       Selesai: daftar folder data disc tercatat (pengganti folder `NFS` NBA). Kirim: ISO/daftar isi.
 
