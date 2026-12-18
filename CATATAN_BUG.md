@@ -46,3 +46,14 @@ Versi 0.1.2 Beta. Tahap 1 dan 2 selesai di kode; BELUM dibuild, BELUM diuji di H
   Perbaikan: street2.zip penuh = repo NBA 0.1.18 (tanpa .github, ci, default.xbe.enc NBA) ditimpa file Street2, folder Java NBA dihapus.
   Juga: ekstrak.yml gagal exit 11 karena street2.zip lama hanya berisi .github/* (dilewati unzip); build.yml dipasang manual.
   Belum diverifikasi: build penuh (belum dijalankan di mesin ini; tidak ada NDK/Vulkan).
+
+- 2026-12-18 (tahap 3, build kedua, 0.1.2): BUILD BERHASIL (Gradle 7m28s, 51 task). TERUKUR dari log-dan-simbol: recomp.log: title 45410085, entry 0024D8BE
+  (header 0x24D8B8 sebelum kunci retail; sama setelah dekode), 16425 fungsi, 930634 instruksi; tidak ada opcode tak terimplementasi yang berbahaya (aam/aas/bound/das/into/outsd
+  dan beberapa MMX, tiap satu sampai tiga kali). check_symbols.py: 259 simbol, 116 bernilai 0.
+  Cocok dengan pengukuran tahap 4: D3D_pDevice = 0x29E968 dari xbe_symbols SENDIRI (bukan override) sama dengan hasil disassembly tangan;
+  DirectSoundCreate/Buffer/DoWork/Play/Stop/SetBufferData/SetFrequency/Release/GetStatus/SetCurrentPosition ditemukan otomatis dengan tanda tangan XDK 5849.
+  Catatan: BeginPush, EndPush, SetPalette, visibility test, SetEG, Pause, D3D_FvfShader berasal dari OVERRIDES (ensure_symbols.py), bukan temuan xbe_symbols; D3D_FvfShader tetap DUGAAN kuat.
+  MASALAH TERBUKA: WAJIB KOSONG = DirectSoundCreateStream, CDirectSoundStream_Process/_Release/_GetStatus/_Flush bernilai 0 (di NBA ditemukan otomatis).
+  Sebab BELUM DIKETAHUI (DUGAAN: FIFA Street 2 tidak memakai DirectSoundStream, atau kodenya beda dari tanda tangan). Perlu default.xbe untuk memeriksa
+  (cari pemanggil lewat tabel .XTLID dan string AST/BIG). Dampak jika dipakai game: suara streaming (musik/komentator) bisa diam; baru terlihat di tahap 5/6.
+  Belum diverifikasi: APK belum dipasang di HP; tidak ada ISO.

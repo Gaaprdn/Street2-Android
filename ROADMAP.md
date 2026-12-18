@@ -54,10 +54,11 @@ Tanda: [ ] belum, [~] selesai di kode tapi belum dibuild/dikonfirmasi, [x] seles
       - [x] 2f. Hook 0x2239F0 (NbaProjAspect) di `tools/game_hooks.toml` dicabut: alamat NBA.
       Selesai: tidak ada akses alamat NBA yang berjalan; `g++ -fsyntax-only` lolos. Kirim: street2.zip.
 
-- [ ] **3. Build pertama (tanpa override)** (0.1.2: build pertama gagal karena repo belum lengkap; street2.zip penuh dikirim; menunggu pengguna mengekstrak lalu menjalankan build ulang)
-      - [ ] 3a. Jalankan workflow / `build.bat`; `xbe_symbols` menulis `[symbols]` ke game.toml.
-      - [ ] 3b. `tools/check_symbols.py` pada game.toml hasil build; catat semua yang 0.
-      - [ ] 3c. APK jadi.
+- [~] **3. Build pertama (tanpa override)** (0.1.2: BUILD BERHASIL di GitHub Actions 2026-12-18, 7m28s untuk Gradle; APK belum dipasang/diuji di HP)
+      - [x] 3a. (selesai 2026-12-18, recomp.log: 16425 fungsi) Jalankan workflow / `build.bat`; `xbe_symbols` menulis `[symbols]` ke game.toml.
+      - [x] 3b. `tools/check_symbols.py` pada game.toml hasil build; catat semua yang 0. HASIL: 259 simbol, 116 bernilai 0; WAJIB KOSONG = DirectSoundCreateStream,
+            CDirectSoundStream_Process/_Release/_GetStatus/_Flush (xbe_symbols tidak menemukannya di XBE FIFA; sebab BELUM DIKETAHUI, lihat tahap 4).
+      - [~] 3c. APK jadi (artifact Street2-apk), belum dipasang di HP.
       Selesai: APK terpasang, log awal ada (baris pertama memuat versi). Kirim: game.toml hasil build, log build.
 
 - [~] **4. Simbol (cari ulang di XBE FIFA)** (alamat terukur 2026-12-18, 0.1.1; belum dibuild/diuji. Daftar: ensure_symbols.py, CATATAN_BUG.md) (disassembly dengan `tools/xbe_tool.py`, cocokkan lewat xref pemanggil)
