@@ -23,3 +23,14 @@ Versi 0.1.0 Beta. Tahap 1 dan 2 selesai di kode; BELUM dibuild, BELUM diuji di H
 - Tahap 0: butuh ISO atau daftar isi disc untuk menetapkan folder data.
 - Tahap 3: `default.xbe.enc` baru dari XBE FIFA dan secret XBE_KEY harus dibuat pengguna.
 - Tahap 4: semua simbol tangan harus dicari ulang (lihat ROADMAP.md).
+
+- 2026-12-18 (tahap 4, 0.1.1): simbol dicari di default.xbe FIFA Street 2 (tools/xbe_tool.py, objdump). TERUKUR:
+  D3D__pDevice = [0x29E968] (124 xref). BeginPush 0x2932F0 (mov ecx,[pDevice]; push 0; call 0x299BC0; Count+1; jmp 0x2937C0),
+  EndPush 0x293310 (mov [pDevice],pEnd; ret 4), SetPalette 0x28FE20 ([esi+edi*4+0xF98]), IsBusy 0x28FF40, BeginVisibilityTest 0x28FF70
+  (tulis 0x817C8; dipanggil game 0x192E59), EndVisibilityTest 0x290010 (0x817CC; game 0x192E7E), GetVisibilityTestResult 0x28F0A0
+  (0x88760828; game 0x192EAE). DSOUND lewat tabel .XTLID (pasangan id, alamat): SetEG id 0xB0067 = 0x285D8F, Pause id 0xB0057 = 0x285E43
+  (thunk this -= 0x1C, ret 8; Pause dipanggil di 0x23C90A, 0x23CD33, 0x23CD90). Id Lock 0xB0056, Unlock 0xB007F, Buffer.SetVolume 0xB007C,
+  Stream.SetEG 0xB008C, 0xB0090/95/96 TIDAK ada di tabel (sama seperti NBA).
+  DUGAAN kuat: D3D_FvfShader = 0x2A1000 (disimpan ke [CDevice+0x794] di 0x29558B dalam fungsi 0x295190; jarak dari BeginPush sama dengan NBA).
+  Belum diverifikasi: semuanya belum diuji di HP; cocokkan D3D__pDevice dan simbol lain dengan game.toml hasil build (tahap 3); nama di balik
+  CDirectSoundStream_SetVolume/_Pause di XBE ini belum diperiksa.

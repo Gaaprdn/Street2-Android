@@ -60,7 +60,7 @@ Tanda: [ ] belum, [~] selesai di kode tapi belum dibuild/dikonfirmasi, [x] seles
       - [ ] 3c. APK jadi.
       Selesai: APK terpasang, log awal ada (baris pertama memuat versi). Kirim: game.toml hasil build, log build.
 
-- [ ] **4. Simbol (cari ulang di XBE FIFA)** (disassembly dengan `tools/xbe_tool.py`, cocokkan lewat xref pemanggil)
+- [~] **4. Simbol (cari ulang di XBE FIFA)** (alamat terukur 2026-12-18, 0.1.1; belum dibuild/diuji. Daftar: ensure_symbols.py, CATATAN_BUG.md) (disassembly dengan `tools/xbe_tool.py`, cocokkan lewat xref pemanggil)
       Yang harus ditemukan (di NBA butuh override tangan):
       `D3D__pDevice`, `D3DDevice_SetPalette`, `D3DDevice_BeginPush`, `D3DDevice_EndPush`,
       `D3DDevice_BeginVisibilityTest`, `EndVisibilityTest`, `GetVisibilityTestResult`, `IsBusy`, `D3D_FvfShader`,

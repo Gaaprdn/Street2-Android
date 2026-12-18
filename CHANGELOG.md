@@ -1,3 +1,9 @@
+## 0.1.1 (Beta, belum dirilis)
+
+Tahap 4 (sebagian): alamat simbol FIFA Street 2 diukur di default.xbe dan dimasukkan ke OVERRIDES di tools/ensure_symbols.py:
+BeginPush 0x2932F0, EndPush 0x293310, SetPalette 0x28FE20, IsBusy 0x28FF40, Begin/End/GetVisibilityTestResult 0x28FF70/0x290010/0x28F0A0,
+D3D_FvfShader 0x2A1000 (dugaan kuat), IDirectSoundBuffer_SetEG 0x285D8F, _Pause 0x285E43. D3D__pDevice = 0x29E968 (pembanding untuk game.toml hasil build).
+
 ## 0.1.0 (Beta, belum dirilis)
 
 Basis port FIFA Street 2 (tahap 1 dan 2 roadmap), dari kerangka port NBA Street V3 (0.1.18).
