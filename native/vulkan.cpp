@@ -613,7 +613,7 @@ void ReplaceOnce(std::string& src, const std::string& from, const std::string& t
 // Not for targets that are not 4:3 (shadow maps, cubes). always2d: the draw is XYZRHW (every vertex is screen space).
 std::string HudSqueeze(std::string src, bool always2d) {
     ReplaceOnce(src, "    precise float4 p = oPos;\n",
-                std::string("    precise float4 p = oPos;\n    bool scr2d = ") + (always2d ? "true" : "(oPos.w == 0 || (ext.y > 0 && oPos.w == 1))") + ";\n");
+                std::string("    precise float4 p = oPos;\n    bool scr2d = ") + (always2d ? "true" : "(ext.y > 1.5 || oPos.w == 0 || (ext.y > 0 && oPos.w == 1))") + ";\n");
     ReplaceOnce(src, "    q.y = 1 - p.y * 2 / surf.y;\n",
                 "    q.y = 1 - p.y * 2 / surf.y;\n"
                 "    if (ext.x > 0 && ext.x < 1 && scr2d && abs(surf.x * 3 - surf.y * 4) < 1 && p.x > surf.x * 0.004 && p.x < surf.x * 0.996) q.x *= ext.x;\n");
@@ -625,18 +625,15 @@ std::string HudSqueeze(std::string src, bool always2d) {
 // tanpa depth test/write (ext.y), proyeksi ortografis (w = 1), target 4:3, dan titiknya tidak di tepi (|x| < 0,992 w) supaya fade dan latar tetap penuh.
 std::string HudSqueezeClip(std::string src) {
     ReplaceOnce(src, "    o.pos = cp;\n",
-                "    if (ext.x > 0 && ext.x < 1 && ext.y > 0 && abs(cp.w - 1) < 1e-4 && abs(surf.x * 3 - surf.y * 4) < 1 && abs(cp.x) < 0.992 * cp.w) cp.x *= ext.x;\n"
+                "    if (ext.x > 0 && ext.x < 1 && ext.y > 0 && (ext.y > 1.5 || abs(cp.w - 1) < 1e-4) && abs(surf.x * 3 - surf.y * 4) < 1 && abs(cp.x) < 0.992 * cp.w) cp.x *= ext.x;\n"
                 "    o.pos = cp;\n");
     return src;
 }
 
-// the squeeze factor now: the HUD's own shape (touch::HudAspect, bawaan 4:3; layout.toml hud_aspect) over the frame's shape in a match,
-// else 1. Menus and loading screens keep the whole frame.
+// the squeeze factor now: the HUD's own shape (touch::HudAspect, bawaan 16:9; layout.toml hud_aspect) over the frame's shape, in menus and
+// in a match (0.2.9, diambil dari FIFA Street pertama 0.1.45; tidak lagi lewat InMatch). Mati bila hud_aspect >= bentuk bingkai (mis. 2.5).
 float HudSqueezeFactor() {
-    if (!game::InMatch()) return 1.0f;
-    const float a = game::Aspect();
-    const float h = touch::HudAspect();
-    return a > h * 1.005f ? h / a : 1.0f;
+    return touch::HudSqueeze();
 }
 
 // the game's 2D layer leaves oPos.w at 0: screen space, drawn with w = 1 as XYZRHW is
@@ -805,7 +802,7 @@ void EnsureProgramHash(const State& s) {
 constexpr uint64_t kDeclarationSalt = 0x10000;
 constexpr uint64_t kPretransformedSalt = 0x5A5A;
 constexpr uint64_t kPointsSalt = 0x9017;
-constexpr uint64_t kHudSqueezeSalt = 0x4855443434ull;  // 0.1.4: vertex shaders with the HUD squeeze (now also the fixed function ortho path)
+constexpr uint64_t kHudSqueezeSalt = 0x4855443436ull;  // 0.1.4: vertex shaders with the HUD squeeze (now also the fixed function ortho path)
 constexpr uint64_t kPixelKeySalt = 0x9E3779B97F4A7C15ull;
 
 uint64_t VertexKey(const State& s, const Assembled& a, const DrawShaders& sh) {
@@ -4045,7 +4042,7 @@ void VulkanBackend::Draw(const State& s, uint32_t prim, uint32_t start, uint32_t
     // reflection map). The 320x240 style effect targets are frame shaped and stay (BLOOM has its own switch). DUGAAN: that every
     // such target in a match is one of those; a face left as it was made (cleared) is sampled as is, so a reflection comes out empty.
     // A cube face is known only once it has been sampled as one (cube_face), so the first frame draws it
-    if (!game::ReflectionsOn() && game::InMatch()) {
+    if (!game::ReflectionsOn() && game::MatchRenderTweaks()) {
         const Target* dst = rt ? rt : ds;
         if (uint64_t(dst->gw) * guest_h_ != uint64_t(dst->gh) * guest_w_ && (dst->cube_face || !game::ShadowsOn() || !dst->shadow_map)) {
             hudlog::Hit(0, "cut-secondary");
@@ -4069,7 +4066,7 @@ void VulkanBackend::Draw(const State& s, uint32_t prim, uint32_t start, uint32_t
     }
     hsig = HudSig(s, a, sh, stages, draw_rt_);
     // 2026-12-17: FX TABLE and cut_sig (see ManualCutSig). Needs HUD LOG on (hsig is 0 without it)
-    if (hsig > 0 && game::InMatch()) {
+    if (hsig > 0 && game::MatchRenderTweaks()) {
         static std::unordered_map<int, FxStat> tab;
         static uint64_t since = 0;
         static bool cut_seen = false;
@@ -4135,7 +4132,7 @@ void VulkanBackend::Draw(const State& s, uint32_t prim, uint32_t start, uint32_t
     // samples a cube texture and is blended ADDITIVELY (dest ONE) is such a reflection laid over the surface: left out.
     // The same draws are counted by blend (cube_src_dst) so a HUD LOG shows which ones a match has. DUGAAN: that the ground's
     // puddle reflection is such an overlay; a reflection done in the surface's one pass (no blend) is not touched.
-    if (game::InMatch() && draw_rt_ && draw_rt_->gw == guest_w_ && draw_rt_->gh == guest_h_) {
+    if (game::MatchRenderTweaks() && draw_rt_ && draw_rt_->gw == guest_w_ && draw_rt_->gh == guest_h_) {
         bool cube = false;
         for (int i = 0; i < 4; i++)
             if (stages.info[i].kind == kTexCube) cube = true;
@@ -4158,10 +4155,10 @@ void VulkanBackend::Draw(const State& s, uint32_t prim, uint32_t start, uint32_t
         TextureDesc td0;
         text_p8 = Describe(s.textures[0], td0) && td0.format == 0x0B;
     }
-    const int phase = text && game::InMatch() ? HudPhase() : 0;
+    const int phase = text && game::MatchRenderTweaks() ? HudPhase() : 0;
     // phase 5 is "as is" except for the depth-only plates, so the cumulative steps below use fx, not phase
     const int fx = phase == 5 ? 0 : phase;
-    if (phase >= 0 && text && game::InMatch()) {
+    if (phase >= 0 && text && game::MatchRenderTweaks()) {
         char key[16];
         std::snprintf(key, sizeof(key), "ph%d_txt", phase);
         hudlog::Count(key);
@@ -4228,21 +4225,27 @@ void VulkanBackend::Draw(const State& s, uint32_t prim, uint32_t start, uint32_t
     DrawConstants c{};
     FillSurfaceConstants(s, size, c);
     c.ext[0] = HudSqueezeFactor();
-    // an orthographic 2D program (w = 1) counts as HUD only without depth test and write: the 3D never draws so
-    c.ext[1] = c.ext[0] < 1.0f && !k.zen && !k.zwrite ? 1.0f : 0.0f;
+    // 0.2.9 (dari FIFA Street pertama 0.1.46): FIFA menggambar 2D-nya dengan depth test menyala, jadi syarat cukup tanpa depth WRITE;
+    // w tepat 1 (ortografis) tetap syarat di shader.
+    c.ext[1] = c.ext[0] < 1.0f && !k.zwrite ? 1.0f : 0.0f;
+    // 0.2.9 (dari FIFA Street pertama 0.1.48): di luar pertandingan semua draw di target 4:3 adalah lapisan 2D (teks dan ikon menu menulis
+    // depth, jadi lolos syarat di atas hanya sebagian dan menu tampak melebar): ext.y = 2 memampatkan SEMUANYA (titik di tepi tetap penuh).
+    if (c.ext[0] < 1.0f && !game::InMatch()) c.ext[1] = 2.0f;
     {   // hud_diag.log, every 2 s in a match: how many draws the squeeze could touch (hudlog::On() is off in this build; Line still writes)
-        static uint32_t n_all = 0, n_43 = 0, n_xrhw = 0, n_flag = 0;
+        static uint32_t n_all = 0, n_43 = 0, n_xrhw = 0, n_flag = 0, n_zen = 0, n_zw = 0;
         static std::chrono::steady_clock::time_point next{};
         n_all++;
         if (std::abs(size.w * 3.0f - size.h * 4.0f) < 1) n_43++;
         if (a.pretransformed) n_xrhw++;
         if (c.ext[1] > 0) n_flag++;
+        if (k.zen) n_zen++;
+        if (k.zwrite) n_zw++;
         const auto now = std::chrono::steady_clock::now();
         if (now >= next) {
-            if (next.time_since_epoch().count() && game::InMatch())
-                hudlog::Line("hudk: k=%.3f aspek=%.3f hud=%.3f draw=%u di4:3=%u xrhw=%u tanpa_depth=%u surf=%ux%u", double(c.ext[0]), double(game::Aspect()), double(touch::HudAspect()),
-                             n_all, n_43, n_xrhw, n_flag, size.w, size.h);
-            n_all = n_43 = n_xrhw = n_flag = 0;
+            if (next.time_since_epoch().count() && c.ext[0] < 1.0f)
+                hudlog::Line("hudk: k=%.3f aspek=%.3f hud=%.3f draw=%u di4:3=%u xrhw=%u tanpa_depth=%u zen=%u zwrite=%u surf=%ux%u", double(c.ext[0]), double(game::Aspect()), double(touch::HudAspect()),
+                             n_all, n_43, n_xrhw, n_flag, n_zen, n_zw, size.w, size.h);
+            n_all = n_43 = n_xrhw = n_flag = n_zen = n_zw = 0;
             next = now + std::chrono::seconds(2);
         }
     }

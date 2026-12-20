@@ -85,10 +85,10 @@ Tanda: [ ] belum, [~] selesai di kode tapi belum dibuild/dikonfirmasi, [x] seles
 
 - [ ] **8. Render pertandingan**: lapangan, pemain, teks/font P8, HUD (skor, waktu, Gamebreaker), efek.
       - [ ] 8a. Teks dan HUD tampil benar (alpha/blend, palet P8, MarkDirty).
-      - [ ] 8b. Rasio 4:3 vs layar lebar: ukur flag widescreen game dan kamera sebelum menambal (`WidenAspect` perlu alamat FIFA).
+      - [~] 8b. Rasio 4:3 vs layar lebar: (0.2.9) HUD dan menu dimampatkan ke bentuk aslinya (`touch::HudSqueeze`, dari game pertama; belum diuji); kamera 3D: `camera_widen.cpp` menulis float 0x2CC7B8/0x2CC7B4 (alamat terukur di XBE, dari project lama; belum diuji di HP).
       Selesai: satu pertandingan penuh terlihat benar. Kirim: screenshot, hud_diag.log.
 
-- [ ] **9. Status pertandingan dan jeda**: `InMatch()` dari status di memori game (BUKAN nama file), `MatchPaused()` benar.
+- [ ] **9. Status pertandingan dan jeda**: (0.2.9: `InMatch()` sementara dari nama file `data\hud\ingame.big`, permintaan pengguna, DUGAAN belum dicek di log FIFA Street 2) `InMatch()` dari status di memori game (BUKAN nama file), `MatchPaused()` benar.
       Cari alamat objek game/match FIFA Street 2 lewat disassembly (string "pause", tabel kontroler).
       Selesai: log `match:` cocok dengan layar (menu=0, main=1, jeda=0). Kirim: hud_diag.log.
 

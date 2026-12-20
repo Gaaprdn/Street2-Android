@@ -1,7 +1,7 @@
 # Catatan bug dan riwayat (FIFA Street 2)
 
 ## Status
-Versi 0.1.2 Beta. Tahap 1 dan 2 selesai di kode; BELUM dibuild, BELUM diuji di HP. Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
+Versi 0.2.9 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
 
 ## Riwayat
 - 2026-12-18 (tahap 1 dan 2, 0.1.0):
@@ -18,6 +18,26 @@ Versi 0.1.2 Beta. Tahap 1 dan 2 selesai di kode; BELUM dibuild, BELUM diuji di H
   sampai tahap 9. Aset sentuh dan perilaku touch.cpp masih NBA (placeholder, tahap 10).
   Belum diverifikasi: seluruh build (tidak ada NDK/Vulkan/glslang di sandbox); nama folder data disc (AUDIO/DATA hanya dugaan dari
   string XBE); terjemahan "PHOTO SAVED TO PICTURES/FIFASTREET2" tidak cocok dengan nama folder baru (peninggalan lama, kosmetik).
+
+- 2026-12-21 (0.2.9, aspek kamera 3D; BELUM dibuild/diuji di HP): project.zip lama pengguna (devbug35) sudah memuat caranya; alamatnya DIPERIKSA ulang di
+  default.xbe FIFA Street 2 (SHA-1 9c59ced6...). TERUKUR: float 1.33 di 0x2CC7B8 (pembaca hanya 0xF5BA1 dan 0xF5BAF), float 0.7519 di 0x2CC7B4 (pembaca 0xF5BD3),
+  float 0.3183 (1/pi) di 0x2CC7B0 (0xF5C05) dan 180.0 di 0x2C07A4; pembuat kamera 0xF5B00 membaca display[+0x28B]/[+0x28C] (flag widescreen), mengalikan dua nilai
+  bingkai dengan 1.33 (atau 0.7519 untuk 4:3 saja) lalu memanggil pembuat frustum 0x199D40 di 0xF5C0E. `camera_widen.cpp` kini menulis kedua float mengikuti
+  `game::Aspect()` (1.33 di 16:9 = nilai game, sekitar 1.66 di 20:9), tanpa hook dan tanpa rekompilasi. Koreksi catatan sebelumnya hari ini: pasangan float
+  4:3/16:9 "bentuk game pertama" memang tidak ada, tetapi pasangan 1.33/0.7519 ini adalah padanannya (pencarian saya tadi mencari 1.7778 dan 1.3333 persis,
+  bukan 1.33). DUGAAN: nilai itu sudut yang diskalakan linear; di layar sangat lebar mungkin perlu faktor lebih kecil. Ukur di HP: pertandingan di 16:9 (harus
+  sama seperti sebelumnya) dan FULL SCREEN 20:9 (lebar lapangan tidak gepeng). Catatan lama: fungsi 0x199D40 = pembuat frustum, bukan tempat aspek.
+
+- 2026-12-21 (0.2.9, widescreen dan deteksi match dari repo Street-Android; BELUM dibuild/diuji): lihat CHANGELOG.md. TERUKUR (di repo game pertama,
+  bukan di FIFA Street 2): InMatch dari ingame.big (hud_diag.log 0.1.38), 2D game pertama sudah dimampatkan sendiri untuk layar lebar (screenshot 0.1.50),
+  menu masih melebar tanpa `ext.y = 2` (screenshot 0.1.47). DUGAAN di FIFA Street 2: (1) ingame.big di data/hud baru dibuka saat pertandingan dimuat, dan
+  feman.big/preloadz.big dibuka saat kembali ke menu (nama dari isi_disc.txt, pola belum dilihat di log FIFA Street 2); (2) bentuk HUD 16:9 pas
+  (disc punya data/hud/widescrn.big); (3) game FIFA Street 2 menggambar 2D dengan depth test menyala seperti game pertama. BELUM DIVERIFIKASI: seluruh
+  build (tidak ada SDL/Vulkan di sandbox; hanya match_state.cpp dan camera_widen.cpp lolos `g++ -fsyntax-only`), tampilan menu/HUD di HP.
+  Cara cek: gpu_diag.log kolom m= (0 di menu, 1 di pertandingan; hud_diag.log mati), screenshot menu dan HUD di layar lebar. Bila isi menu/HUD terlalu
+  sempit/lebar, ubah `hud_aspect` di layout.toml. Bila m= tidak cocok, tahap 9 (status memori game) harus menggantikan deteksi nama file.
+  Batasan: m=1 sejak LOADING pertandingan dan tetap 1 di menu jeda (jeda belum terdeteksi). Aspek kamera 3D (camera_widen.cpp) butuh default.xbe FIFA Street 2
+  untuk mencari dua float aspek 4:3/16:9 dan alamat-nya; sampai itu terukur, adegan 3D di layar lebih lebar dari bingkai game tampak melebar.
 
 - 2026-12-21 (0.2.8, tombol dan splash dari FIFA Street pertama; BELUM dibuild/diuji): lihat CHANGELOG.md. DUGAAN/BELUM DIVERIFIKASI:
   tata letak match dan menu (terukur dari screenshot game pertama), tulisan skin tombol (Passing/Shooting/Crossing/Show Off dst. milik game pertama),

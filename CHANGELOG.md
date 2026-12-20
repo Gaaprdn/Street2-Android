@@ -1,3 +1,20 @@
+## 0.2.9 (Beta, belum dirilis)
+
+Permintaan pengguna: ambil dari repo Street-Android (FIFA Street pertama) cara widescreen (termasuk perbaikan widescreen di menu) dan cara membaca
+status tombol match. Belum dibuild dan belum diuji di HP.
+- Widescreen HUD dan menu (`native/vulkan.cpp`, `native/touch.cpp`, `native/host.h`): pemampatan lapisan 2D ke bentuk aslinya (`touch::HudSqueeze`) kini
+  berlaku di MENU dan match, tidak lagi hanya saat `InMatch()` (sebelumnya InMatch selalu false, jadi menu dan HUD selalu melebar). Bentuk HUD bawaan
+  16:9 (`hud_aspect`, faktor 0,8 di layar 20:9); layout.toml lama yang menyimpan 1.3333 dibaca 16:9 sekali (`hud_aspect_v`); 1.3333 = cara lama, 2.5 = mati.
+- Perbaikan menu melebar: di luar pertandingan semua draw 2D di target 4:3 dimampatkan (`ext.y = 2`; teks dan ikon menu menulis depth sehingga dulu hanya
+  sebagian yang lolos); di pertandingan syaratnya tanpa depth WRITE (FIFA menggambar 2D dengan depth test menyala). Titik di tepi tetap penuh, jadi latar
+  tetap memenuhi layar. Sentuhan menu dikoreksi untuk pemampatan (`FePointer`). Salt cache shader dinaikkan (shader berubah).
+- Deteksi match (`src/game/match_state.cpp`): `InMatch()` kini menyala saat game membuka `data\hud\ingame.big` dan mati saat membuka `preloadz.big` atau
+  `data\hud\feman.big` (cara game pertama, nama folder disesuaikan dengan disc FIFA Street 2). Akibat: kontrol sentuh memakai tampilan match, gamepad
+  memakai binding match, ikon match tampil. Trik render turunan NBA (potong target, refleksi, HudPhase) dipisah ke `game::MatchRenderTweaks()` (false)
+  supaya menyalakan `InMatch()` tidak mengubah gambar 3D.
+- Kamera 3D widescreen (`src/game/camera_widen.cpp`, dari project lama pengguna): dua float pelebaran kamera di .rdata (1.33 di 0x2CC7B8 dan 0.7519 di 0x2CC7B4, alamat DIPERIKSA di XBE FIFA Street 2) kini mengikuti bentuk bingkai (`game::Aspect()`): sama seperti game di 16:9, sekitar 1.66 di 20:9, jadi adegan 3D tidak melebar. Tanpa hook/rekompilasi. Belum diuji di HP.
+- Tidak dibawa: VIDEO FILL (video/FMV memenuhi layar), VIBRATION, deteksi jeda.
+
 ## 0.2.8 (Beta, belum dirilis)
 
 Permintaan pengguna: ambil tombol (termasuk skin dan pengaturannya) serta splash screen (termasuk update dan notifikasi) dari game FIFA Street pertama.
