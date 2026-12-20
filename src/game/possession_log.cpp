@@ -14,6 +14,7 @@ bool PlayActive() { return true; }
 bool HighlightUp(int64_t) { return false; }
 void PauseOff(const char*) {}
 bool MatchPaused() { return false; }  // tahap 9
+bool GamebreakerReady() { return false; }  // 0.2.8: B berapi dan B = Gamebreaker (native/touch.cpp) mati sampai alamat meter FIFA Street 2 TERUKUR (tahap 9)
 void PauseNoteStart() {}
 void PauseObservePad(bool, bool, bool, bool) {}
 int PauseDepth() { return 0; }

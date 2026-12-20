@@ -92,7 +92,7 @@ Tanda: [ ] belum, [~] selesai di kode tapi belum dibuild/dikonfirmasi, [x] seles
       Cari alamat objek game/match FIFA Street 2 lewat disassembly (string "pause", tabel kontroler).
       Selesai: log `match:` cocok dengan layar (menu=0, main=1, jeda=0). Kirim: hud_diag.log.
 
-- [ ] **10. Kontrol sentuh FIFA Street 2**: skin baru dari pengguna (jangan buat desain sendiri), tombol serang/bertahan,
+- [~] **10. Kontrol sentuh FIFA Street 2** (0.2.8: skin, tata letak, tombol menu tambahan dari game pertama di kode; belum dibuild/diuji; Gamebreaker menunggu tahap 9): skin baru dari pengguna (jangan buat desain sendiri), tombol serang/bertahan,
       Gamebreaker, trik, pass/shoot. Tombol hanya saat pertandingan (setelah tahap 9). Tata letak bisa diedit.
       Selesai: tata letak disetujui pengguna di HP.
 

@@ -14,3 +14,7 @@ HAPUS: app/src/main/java/Recomp/PrdnID/Street2/Street2Activity.java
 HAPUS: app/src/main/java/Recomp/PrdnID/Street2/StreetDialog.java
 HAPUS: app/src/main/java/Recomp/PrdnID/Street2/StreetImport.java
 HAPUS: app/src/main/java/Recomp/PrdnID/Street2/UpdateChecker.java
+
+# 0.2.8: skin dialog tunggal StreetScreen.
+HAPUS: app/src/main/java/Recomp/PrdnID/FifaStreet2/GlassDialog.java
+HAPUS: app/src/main/java/Recomp/PrdnID/FifaStreet2/StreetDialog.java

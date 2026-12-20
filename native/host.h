@@ -1,6 +1,7 @@
 #pragma once
 // What the Android host's parts share: the window, the app's lifecycle and the event routing
 #include <cstdint>
+#include <string>
 #include <filesystem>
 
 union SDL_Event;
@@ -21,6 +22,10 @@ SDL_Window* Window();
 bool Foreground();
 // devbug42: the hang watchdog (main.cpp) tells the activity the game is stuck / running again (it offers a bug report)
 void GameStuck(bool stuck);
+// 0.2.8: a message in the app's one look (StreetScreen) from the game's thread, blocking until it is answered. yes/no are the
+// button labels; no empty = one button (always true). Returns true for the first (yes) button. Android only
+void SetAnswer(int answer);  // JNI only
+bool Message(const std::string& title, const std::string& text, const std::string& yes, const std::string& no);
 // 0.2.2: the phone's own motor for the game's rumble (ms 0 stops it; amplitude 1..255); no-op off Android
 void Vibrate(int ms, int amplitude);
 // counts the native windows Android gave the app: the renderer makes its surface again when this changes

@@ -2,6 +2,7 @@
 // by app::kGame (src/common/game_info.cpp)
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
+#include <jni.h>
 #include <android/log.h>
 #include <sys/system_properties.h>
 #include <dlfcn.h>
@@ -411,6 +412,22 @@ void WaitForSharedAccess() {
     }
 }
 
+// 0.2.8: the start screen (StreetScreen, LANJUT) holds the game: nothing loads until the player presses it. The activity calls
+// nativeStartGame from there; the events keep moving meanwhile, as in WaitForSharedAccess
+std::atomic<bool> g_start_pressed{false};
+
+void WaitForStartButton() {
+    while (!g_start_pressed.load()) {
+        SDL_Event e;
+        while (SDL_PollEvent(&e)) {
+            if (e.type == SDL_EVENT_QUIT || e.type == SDL_EVENT_TERMINATING) std::_Exit(0);
+            if (e.type == SDL_EVENT_WILL_ENTER_BACKGROUND) SetForeground(false);
+            if (e.type == SDL_EVENT_DID_ENTER_FOREGROUND) SetForeground(true);
+        }
+        SDL_Delay(100);
+    }
+}
+
 // The saves (the console's hard disk) in the PrdnID/Street2 folder beside the game, where the player can reach, back up
 // and move them; versions before kept them in the app's own folder, which Android deletes with the app. Those are
 // copied over once, into a folder of their own first so a copy cut short is not taken for the saves; the old ones stay
@@ -488,6 +505,7 @@ int main(int, char**) {
         crashlog::Install(hdr.c_str(), D3dPresents);
     }
     WaitForSharedAccess();
+    WaitForStartButton();  // 0.2.8: LANJUT on the start screen
     app::Load();
     diag::SetPerf(game::PerfLogOn());  // 0.2.6: PERFORMANCE LOG saved with developer mode on
     if (app::kGame.init) app::kGame.init();
@@ -521,9 +539,8 @@ int main(int, char**) {
     }
     music::Start((std::filesystem::path(host::kShared) / "music").string());
     if (!kernel::Boot(std::move(game.xbe), IMAGE_XBE, game.dir.string(), hdd.string())) {
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, Utf8(app::kGame.short_title).c_str(),
-                                 app::Ui("The game failed to start, see the log in the logs folder.", false).c_str(),
-                                 g_window);
+        host::Message(Utf8(app::kGame.short_title), app::Ui("The game failed to start, see the log in the logs folder.", false),
+                      app::Ui("OK", false), "");  // 0.2.8: the app's one look (StreetScreen)
         return 1;
     }
     WatchForHangs(D3dPresents);
@@ -537,3 +554,10 @@ int main(int, char**) {
         }
     }
 }
+
+#ifdef __ANDROID__
+// Street2Activity: the player pressed LANJUT on the start screen
+extern "C" JNIEXPORT void JNICALL Java_Recomp_PrdnID_FifaStreet2_Street2Activity_nativeStartGame(JNIEnv*, jclass) {
+    g_start_pressed.store(true);
+}
+#endif

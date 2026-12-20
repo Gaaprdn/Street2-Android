@@ -19,6 +19,12 @@ Versi 0.1.2 Beta. Tahap 1 dan 2 selesai di kode; BELUM dibuild, BELUM diuji di H
   Belum diverifikasi: seluruh build (tidak ada NDK/Vulkan/glslang di sandbox); nama folder data disc (AUDIO/DATA hanya dugaan dari
   string XBE); terjemahan "PHOTO SAVED TO PICTURES/FIFASTREET2" tidak cocok dengan nama folder baru (peninggalan lama, kosmetik).
 
+- 2026-12-21 (0.2.8, tombol dan splash dari FIFA Street pertama; BELUM dibuild/diuji): lihat CHANGELOG.md. DUGAAN/BELUM DIVERIFIKASI:
+  tata letak match dan menu (terukur dari screenshot game pertama), tulisan skin tombol (Passing/Shooting/Crossing/Show Off dst. milik game pertama),
+  latar bg_start.jpg sementara, cek update/notifikasi mati karena defaultGithubRepo kosong. GamebreakerReady() = stub false (alamat belum terukur).
+  Aset lama tidak terpakai (bisa dihapus): bg_street.jpg, bg_import.jpg, bg_message.jpg, dlg_access_id.jpg, import_fill.png; skrip tools/street_art.py,
+  message_art.py, import_art.py. BugReport.java game pertama masih menulis "NBA Street V3": TIDAK dibawa.
+
 ## Perlu diingat untuk tahap berikutnya
 - Tahap 0: butuh ISO atau daftar isi disc untuk menetapkan folder data.
 - Tahap 3: `default.xbe.enc` baru dari XBE FIFA dan secret XBE_KEY harus dibuat pengguna.

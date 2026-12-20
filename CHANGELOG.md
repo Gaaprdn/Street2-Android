@@ -1,3 +1,19 @@
+## 0.2.8 (Beta, belum dirilis)
+
+Permintaan pengguna: ambil tombol (termasuk skin dan pengaturannya) serta splash screen (termasuk update dan notifikasi) dari game FIFA Street pertama.
+Belum dibuild dan belum diuji di HP.
+- Splash: `StreetScreen.java` jadi satu-satunya skin layar/dialog (layar awal dengan LANJUT, GITHUB, DONASI; impor; semua pesan). `GlassDialog` dan
+  `StreetDialog` dihapus. Game kini menunggu tombol LANJUT (`nativeStartGame`, `WaitForStartButton` di native/main.cpp); pesan native lewat
+  `host::Message` (native/update.cpp, host.h). Banner update di layar awal (isi dari catatan rilis GitHub), banner notifikasi dari `notice.json` di
+  root repo GitHub (`NoticeChecker.java`; `aktif: false` bawaan). Update menang atas notifikasi. Cek update/notifikasi mati selama `defaultGithubRepo`
+  di app/build.gradle kosong. Latar `assets/street/bg_start.jpg` SEMENTARA (turunan ilustrasi lama), ganti dengan artwork final.
+- Tombol: 16 gambar A B X Y (m_, d_, wl_, wld_) diganti skin sepak bola (Passing, Shooting, Crossing, Show Off; Switch, Intercept, Tackle);
+  `tools/fifa_art.py`, `tools/ref/fifa_skin_*.jpg`; `tools/nba_art.py` kini hanya turbo dan cincin stik.
+- touch.cpp: label L2/R2/L/R, tata letak match dan menu baru (terukur dari screenshot FIFA Street 1, perlu dicek di FIFA Street 2), Y punya tempat sendiri
+  (aturan Y/B khusus NBA dibuang), tombol menu tambahan L R L2 R2 L3 R3 dan stik (Edit Layout halaman D-PAD), A B X Y menu lebih rapat,
+  B = Gamebreaker dan B berapi (mati: `game::GamebreakerReady()` sementara false di possession_log.cpp).
+- Tidak dibawa: bentuk HUD 16:9 / HudSqueeze, VIBRATION, VIDEO FILL, opsi grafis, deteksi jeda (semuanya milik game pertama atau alamatnya belum terukur).
+
 ## 0.2.7 (Beta, belum dirilis)
 
 versionCode: baseline 1.000.000.000 dipertahankan (APK baru harus bisa menimpa yang lama); bawaan build lokal 207, CI memakai nomor run lewat -PversionCode.

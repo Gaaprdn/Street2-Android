@@ -154,12 +154,13 @@ final class GameImporter {
         return -1;
     }
 
+    // 0.2.8: every message (pick an .iso, no space, wrong image, failed, done) is a StreetScreen, the one look
     private void message(int title, String text, Runnable after) {
-        // the FIFA Street 2 notebook page, like the access and import screens
-        new StreetDialog(activity)
+        new StreetScreen(activity)
                 .title(activity.getString(title))
-                .message(text)
-                .primary(activity.getString(android.R.string.ok), null)
+                .text(text)
+                .links(false)
+                .primary(activity.getString(android.R.string.ok), 0, null)
                 .onDismiss(() -> {
                     if (after != null) after.run();
                 })

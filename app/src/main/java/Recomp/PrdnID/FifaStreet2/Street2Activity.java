@@ -56,6 +56,22 @@ public class Street2Activity extends SDLActivity {
     private final GameImporter importer = new GameImporter(this);
     private boolean importing;  // the file picker or the copy is up: nothing else is asked meanwhile
     private boolean checking;   // a check asked from the menu is under way
+    private static boolean started;  // 0.2.8: LANJUT was pressed this run: the game is loading, the start screen never comes back
+    private static native void nativeStartGame();
+    private static native void nativeMessageAnswered(boolean first);
+
+    // 0.2.8: a message from the game's thread (it failed to start, another release of the game), in the app's one look; the
+    // game's thread waits for the answer. first button = true. A second label empty: one button
+    public void showNativeMessage(String title, String text, String first, String second) {
+        runOnUiThread(() -> {
+            StreetScreen m = new StreetScreen(this).title(title).text(text).links(false).stays(false);
+            m.primary(first, 0, () -> nativeMessageAnswered(true));
+            if (second != null && !second.isEmpty()) m.secondary(second, () -> nativeMessageAnswered(false));
+            dialog = m.show();
+        });
+    }
+    private String bannerShown;  // what the open start screen's banner shows: "update:<tag>" or "notice:<id>"; null = none
+    private NoticeChecker.Notice notice;  // 0.2.8: announcement from notice.json, shown in the start screen's banner when there is no update
 
     // SDL may request an orientation from its window hint. Keep this game in sensor-driven landscape,
     // allowing either horizontal side while rejecting portrait requests.
@@ -88,7 +104,13 @@ public class Street2Activity extends SDLActivity {
         UpdateChecker.check(this, false, (r, failed) -> {
             if (r == null) return;
             update = r;
-            tellOfUpdate();
+            if (!started) showStart();  // the start screen carries the update banner
+            else tellOfUpdate();
+        });
+        // 0.2.8: announcement from notice.json in the repo (text, button and link can change without a new build)
+        NoticeChecker.check(this, n -> {
+            notice = n;
+            if (!started) showStart();
         });
     }
 
@@ -163,8 +185,8 @@ public class Street2Activity extends SDLActivity {
             if (checking) return;
             if (getString(R.string.github_repo).trim().isEmpty()) {  // devbug40: a test build asks GitHub nothing (ATURAN_AI D5)
                 if (!isFinishing() && (dialog == null || !dialog.isShowing()))
-                    dialog = new GlassDialog(this, 440).title(getString(R.string.no_update)).message(getString(R.string.update_off))
-                            .button(getString(android.R.string.ok), false, null).cancelable(true).show();
+                    dialog = new StreetScreen(this).title(getString(R.string.no_update)).text(getString(R.string.update_off)).links(false)
+                            .primary(getString(android.R.string.ok), 0, null).show();
                 return;
             }
             checking = true;
@@ -179,11 +201,10 @@ public class Street2Activity extends SDLActivity {
                 if (isFinishing() || (dialog != null && dialog.isShowing())) return;
                 String msg = failed ? getString(R.string.update_unreachable)
                                     : getString(R.string.latest_version, UpdateChecker.installedVersion(this));
-                dialog = new GlassDialog(this, 440)
+                dialog = new StreetScreen(this)
                         .title(getString(failed ? R.string.update_check_failed : R.string.no_update))
-                        .message(msg)
-                        .button(getString(android.R.string.ok), false, null)
-                        .cancelable(true)
+                        .text(msg).links(false)
+                        .primary(getString(android.R.string.ok), 0, null)
                         .show();
             });
         });
@@ -192,7 +213,7 @@ public class Street2Activity extends SDLActivity {
     // devbug42: the hang watchdog (native/main.cpp): no frame for 10 s. Offer a bug report now; the flag makes the next start
     // offer one too when the app is closed before the game recovers
     private boolean stuckShown;
-    private GlassDialog stuckDialog;
+    private StreetScreen stuckDialog;
 
     public void gameStuck() {
         getSharedPreferences("crashlog", MODE_PRIVATE).edit().putBoolean("stuck_pending", true).apply();
@@ -200,12 +221,11 @@ public class Street2Activity extends SDLActivity {
         runOnUiThread(() -> {
             if (stuckShown || isFinishing() || (dialog != null && dialog.isShowing())) return;
             stuckShown = true;
-            stuckDialog = new GlassDialog(this, 520)
+            stuckDialog = new StreetScreen(this)
                     .title(getString(R.string.report_stuck_title))
-                    .message(getString(R.string.report_stuck_message))
-                    .button(getString(R.string.report_send), false, () -> BugReport.send(this, "game stuck (no frame for 10 s)"))
-                    .button(getString(R.string.report_keep_waiting), false, null)
-                    .cancelable(true)
+                    .text(getString(R.string.report_stuck_message)).links(false)
+                    .primary(getString(R.string.report_send), 0, () -> BugReport.send(this, "game stuck (no frame for 10 s)"))
+                    .secondary(getString(R.string.report_keep_waiting), null)
                     .show();
             dialog = stuckDialog;
         });
@@ -246,11 +266,10 @@ public class Street2Activity extends SDLActivity {
     public void showCredits() {
         runOnUiThread(() -> {
             if (isFinishing() || (dialog != null && dialog.isShowing())) return;
-            dialog = new GlassDialog(this, 440)
+            dialog = new StreetScreen(this)
                     .title(getString(R.string.credits))
-                    .message(getString(R.string.port_credit) + "\n\n" + getString(R.string.credits_contributors))
-                    .button(getString(R.string.close), false, null)
-                    .cancelable(true)
+                    .text(getString(R.string.port_credit) + "\n" + getString(R.string.credits_contributors))
+                    .primary(getString(R.string.close), 0, null)
                     .show();
         });
     }
@@ -373,14 +392,79 @@ public class Street2Activity extends SDLActivity {
             askAllFilesAccess();
             return;
         }
+        if (started) return;
+        showStart();
+    }
+
+    // the game is in place: the app's own assets folder, PrdnID/Street2, or the same on an SD card
+    private boolean gameInPlace() {
         File own = getExternalFilesDir(null);
-        if (own != null && hasGame(new File(own, "assets"))) return;
+        if (own != null && hasGame(new File(own, "assets"))) return true;
         File shared = new File(Environment.getExternalStorageDirectory(), SHARED);
         shared.mkdirs();
-        if (hasGame(shared) || hasGame(new File(shared, "assets"))) return;
+        if (hasGame(shared) || hasGame(new File(shared, "assets"))) return true;
         for (File card : cardFolders())
-            if (hasGame(card) || hasGame(new File(card, "assets"))) return;
-        tellWhereTheGameGoes();
+            if (hasGame(card) || hasGame(new File(card, "assets"))) return true;
+        return false;
+    }
+
+    // 0.2.8: the banner's second line is the release's own change list from GitHub (UpdateChecker.Release.changes, the "What's Changed"
+    // bullets of the release notes): at most 5 lines of 110 characters so the banner stays small; without a list the old fixed sentence.
+    private String bannerChanges(UpdateChecker.Release r) {
+        if (r.changes == null || r.changes.trim().isEmpty()) return getString(R.string.update_banner_sub);
+        StringBuilder sb = new StringBuilder();
+        String[] lines = r.changes.trim().split("\\n");
+        for (int i = 0; i < lines.length && i < 5; i++) {
+            String l = lines[i].trim();
+            if (l.length() > 110) l = l.substring(0, 109).trim() + "…";
+            if (i > 0) sb.append('\n');
+            sb.append(l);
+        }
+        if (lines.length > 5) sb.append("\n• …");
+        return sb.toString();
+    }
+
+    // 0.2.8 (permintaan pengguna): which banner the start screen should carry: the update first; the notice only while there is
+    // no update to install (before 0.2.8 the notice came first and hid the update)
+    private String wantedBanner() {
+        if (update != null) return "update:" + update.tag;
+        if (notice != null) return "notice:" + notice.id;
+        return null;
+    }
+
+    // 0.2.8: THE START SCREEN (StreetScreen, the user's reference look). With the game: LANJUT starts it (the native side
+    // waits for it). Without: the same screen says where to put the game, and the main button is IMPORT GAME. The update
+    // banner shows here instead of a dialog.
+    private void showStart() {
+        if (started || importing || isFinishing() || !resumed) return;
+        if (dialog != null && dialog.isShowing()) {
+            if (dialog instanceof StreetScreen && wantedBanner() != null && !wantedBanner().equals(bannerShown)) ((StreetScreen) dialog).dismiss();  // rebuilt below with the banner
+            else return;
+        }
+        final boolean has = gameInPlace();
+        StreetScreen s = new StreetScreen(this).title(getString(R.string.start_title));
+        if (has) {
+            // 0.2.8: no folder plate once the game is in place (user's request); without the game the plate below stays
+            s.text(getString(R.string.start_text))
+             .primary(getString(R.string.btn_continue), R.drawable.ic_play, () -> {
+                 started = true;
+                 if (!mBrokenLibraries) nativeStartGame();
+             });
+        } else {
+            s.text(getString(R.string.start_text) + "\n\n" + getString(R.string.start_no_game))
+             .path("/storage/emulated/0/" + SHARED, getString(R.string.copy_path), getString(R.string.path_copied), null)
+             .primary(getString(R.string.import_game), 0, this::startImport);
+        }
+        // 0.2.8: selama ada update (belum dipasang) hanya banner update yang tampil; pengumuman baru muncul bila tidak ada update
+        bannerShown = wantedBanner();
+        if (update != null) {
+            final UpdateChecker.Release r = update;
+            s.banner(getString(R.string.update_banner_title, r.tag), bannerChanges(r), getString(R.string.download), () -> open(r.page));
+        } else if (notice != null) {
+            final NoticeChecker.Notice nt = notice;
+            s.banner(nt.title, nt.text, nt.button, 0, nt.url.isEmpty() ? null : () -> open(nt.url));
+        }
+        dialog = s.show();
     }
 
     // the PrdnID/Street2 folder on each SD card or USB stick mounted, as native/game_files.cpp looks in them
@@ -423,15 +507,15 @@ public class Street2Activity extends SDLActivity {
     private void tellOfUpdate() {
         if (offerCrashReport && !importing && resumed && !isFinishing() && (dialog == null || !dialog.isShowing())) {
             offerCrashReport = false;
-            dialog = new GlassDialog(this, 520)
+            dialog = new StreetScreen(this)
                     .title(getString(R.string.report_crash_title))
-                    .message(getString(R.string.report_crash_message))
-                    .button(getString(R.string.report_send), false, () -> BugReport.send(this, "automatic offer after a crash"))
-                    .button(getString(R.string.later), false, null)
-                    .cancelable(true)
+                    .text(getString(R.string.report_crash_message)).links(false)
+                    .primary(getString(R.string.report_send), 0, () -> BugReport.send(this, "automatic offer after a crash"))
+                    .secondary(getString(R.string.later), null)
                     .show();
             return;
         }
+        if (!started) return;  // 0.2.8: the start screen shows the update banner instead
         if (update == null || importing || !resumed || isFinishing() || (dialog != null && dialog.isShowing())) return;
         UpdateChecker.Release r = update;
         update = null;
@@ -446,13 +530,12 @@ public class Street2Activity extends SDLActivity {
         msg.append('.');
         if (!r.changes.isEmpty()) msg.append("\n\n").append(getString(R.string.update_whats_new)).append('\n').append(r.changes);
         msg.append("\n\n").append(getString(R.string.update_manual)).append(' ').append(getString(R.string.update_install_over));
-        dialog = new GlassDialog(this, 560)
+        dialog = new StreetScreen(this)
                 .title(getString(R.string.update_available))
-                .message(msg)
-                .button(getString(R.string.open_repo), false, () -> open(r.page))  // 0.2.4: halaman rilis di repo, unduh manual (tidak langsung mengunduh APK)
-                .button(getString(R.string.skip_version), false, () -> UpdateChecker.skip(this, r.tag))
-                .button(getString(R.string.later), false, null)
-                .cancelable(true)
+                .text(msg).links(false)
+                .primary(getString(R.string.open_repo), 0, () -> open(r.page))  // 0.2.8: halaman rilis di repo, unduh manual (tidak langsung mengunduh APK)
+                .secondary(getString(R.string.later), null)
+                .extra(getString(R.string.skip_version), () -> UpdateChecker.skip(this, r.tag))
                 .show();
     }
 
@@ -476,30 +559,14 @@ public class Street2Activity extends SDLActivity {
 
     private void askAllFilesAccess() {
         String folder = "/storage/emulated/0/" + SHARED;
-        // in Indonesian, with all files access, the user's mockup says exactly this: shown as it is
-        String lang = java.util.Locale.getDefault().getLanguage();
-        boolean asMockup = ALL_FILES_ACCESS && (lang.equals("id") || lang.equals("in"));
-        dialog = new StreetDialog(this)
-                .picture(asMockup ? "street/dlg_access_id.jpg" : null)
+        dialog = new StreetScreen(this)
                 .title(getString(R.string.storage_access))
-                .intro(getString(R.string.storage_intro))
-                .path(folder, getString(R.string.copy_path), getString(R.string.path_copied))
-                .tail(getString(ALL_FILES_ACCESS ? R.string.storage_all_files : R.string.storage_permission))
-                .primary(getString(R.string.allow_access), this::openAccessSettings)
+                .text(getString(R.string.storage_intro))
+                .path(folder, getString(R.string.copy_path), getString(R.string.path_copied),
+                        getString(ALL_FILES_ACCESS ? R.string.storage_all_files : R.string.storage_permission))
+                .links(false)
+                .primary(getString(R.string.allow_access), 0, this::openAccessSettings)
                 .secondary(getString(R.string.import_game), this::startImport)
-                .onDismiss(this::tellOfUpdate)
-                .show();
-    }
-
-    private void tellWhereTheGameGoes() {
-        dialog = new StreetDialog(this)
-                .title(getString(R.string.game_files))
-                .intro(getString(R.string.game_files_intro))
-                .path("/storage/emulated/0/" + SHARED, getString(R.string.copy_path), getString(R.string.path_copied))
-                .tail(getString(R.string.game_files_tail))
-                .primary(getString(R.string.import_game), this::startImport)
-                .secondary(getString(R.string.close), null)
-                .onDismiss(this::tellOfUpdate)
                 .show();
     }
 
@@ -690,7 +757,7 @@ public class Street2Activity extends SDLActivity {
                 : new File(getExternalFilesDir(null), "assets");
         importer.copy(uri, dir, ok -> {
             importing = false;
-            if (!ok) askForGame();
+            askForGame();  // 0.2.8: after a good import too: the start screen comes back with LANJUT
             tellOfUpdate();
         });
     }
