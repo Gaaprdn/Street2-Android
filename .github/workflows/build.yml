@@ -16,7 +16,6 @@ env:
 
 jobs:
   apk:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: windows-2022
     timeout-minutes: 350
     steps:
@@ -52,6 +51,17 @@ jobs:
               count += 1
           print('diekstrak', count, 'file')
           PY
+          # HAPUS.txt: hapus path lama (sama seperti ekstrak.yml), supaya file lama tidak bentrok saat build
+          if [ -f HAPUS.txt ]; then
+            grep -E '^HAPUS: ' HAPUS.txt | sed -e 's/^HAPUS: //' -e 's/[[:space:]]*$//' | while IFS= read -r p; do
+              p="${p%/}"
+              case "$p" in
+                ""|.|/*|*..*|.git|.git/*|.github|.github/*|src|native|app|sdk|tools|config|gradle|gradlew|build.gradle|settings.gradle|CMakeLists.txt|default.xbe.enc)
+                  echo "dilewati (dilindungi/tidak valid): $p"; continue;;
+              esac
+              if [ -e "$p" ]; then rm -rf -- "$p"; echo "dihapus: $p"; else echo "tidak ada: $p"; fi
+            done
+          fi
 
       - name: Siapkan XBE terenkripsi
         shell: bash
