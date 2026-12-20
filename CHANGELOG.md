@@ -1,6 +1,6 @@
 ## 0.2.7 (Beta, belum dirilis)
 
-versionCode diganti dari baseline 1.000.000.001 menjadi 207 (bawaan; -PversionCode tetap bisa menggantinya).
+versionCode: baseline 1.000.000.000 dipertahankan (APK baru harus bisa menimpa yang lama); bawaan build lokal 207, CI memakai nomor run lewat -PversionCode.
 Package name diganti dari Recomp.PrdnID.Street2 ke Recomp.PrdnID.FifaStreet2 (applicationId, namespace, folder dan package Java, nama fungsi JNI
 native/input.cpp, dokumentasi). Versi dinaikkan ke 0.2.7. Folder data PrdnID/Street2 di penyimpanan tidak berubah. Catatan: karena package
 berbeda, APK ini terpasang sebagai aplikasi baru dan tidak menimpa versi lama.

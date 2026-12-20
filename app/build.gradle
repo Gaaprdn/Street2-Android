@@ -46,9 +46,10 @@ android {
         applicationId "Recomp.PrdnID.FifaStreet2"
         minSdk 29
         targetSdk 34
-        // versionCode untuk package baru Recomp.PrdnID.FifaStreet2: 207 = versi 0.2.7 (0*10000 + 2*100 + 7 -> 207).
-        // Naikkan tiap rilis (0.2.8 -> 208); -PversionCode=<angka> dari CI menggantikan nilai ini.
-        versionCode Math.max(1, Math.min(project.hasProperty("versionCode") ? project.versionCode.toInteger() : 207, 2_100_000_000))
+        // versionCode harus tetap naik antar build agar APK baru bisa menimpa yang lama (Android menolak versionCode yang lebih kecil).
+        // Baseline 1.000.000.000 dipertahankan; nomor run CI (-PversionCode) membedakan build. Build lokal tanpa -PversionCode: 207.
+        def buildNumber = Math.max(1, Math.min(project.hasProperty("versionCode") ? project.versionCode.toInteger() : 207, 999_999_999))
+        versionCode 1_000_000_000 + buildNumber
         versionName finalName
         resValue "string", "github_repo", (githubRepo.trim() ? githubRepo.trim() : defaultGithubRepo)
         ndk {
