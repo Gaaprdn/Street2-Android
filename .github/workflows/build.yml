@@ -92,6 +92,11 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE64 || secrets.KEYTONE64 || secrets.KEYSTORE_BASE64 }}
         run: |
           mkdir -p assets
+          # buang spasi/baris baru yang ikut tertempel di secret; cetak sidik jari file dan panjang kunci (bukan kuncinya) untuk diagnosa
+          XBE_KEY="$(printf '%s' "$XBE_KEY" | tr -d '[:space:]')"
+          export XBE_KEY
+          echo "SHA-1 ci/default.xbe.enc: $(sha1sum ci/default.xbe.enc | cut -d' ' -f1)"
+          echo "Panjang XBE_KEY: ${#XBE_KEY} karakter"
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in ci/default.xbe.enc -out assets/default.xbe -pass env:XBE_KEY \
             || { echo "::error::dekripsi gagal, XBE_KEY tidak cocok"; exit 1; }
           echo "$XBE_SHA1  assets/default.xbe" | sha1sum -c - || { echo "::error::SHA-1 XBE salah"; exit 1; }
