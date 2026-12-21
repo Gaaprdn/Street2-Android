@@ -105,4 +105,6 @@ bool ApplyGameFont();
 ImFont* PlainFont();
 // the settings panel's bold condensed face, null when the file is missing
 ImFont* BoldFont();
+// 0.2.10: the FPS overlay's faces: 0 Inter Bold, 1 Inter ExtraBold, 2 Inter Medium, 3 Poppins Medium, 4 Comic Relief Bold; null before ApplyGameFont
+ImFont* PerfFont(int which);
 }  // namespace ui

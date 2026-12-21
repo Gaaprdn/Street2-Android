@@ -1,7 +1,7 @@
 # Catatan bug dan riwayat (FIFA Street 2)
 
 ## Status
-Versi 0.2.9 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
+Versi 0.2.10 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
 
 ## Riwayat
 - 2026-12-18 (tahap 1 dan 2, 0.1.0):
@@ -18,6 +18,17 @@ Versi 0.2.9 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA
   sampai tahap 9. Aset sentuh dan perilaku touch.cpp masih NBA (placeholder, tahap 10).
   Belum diverifikasi: seluruh build (tidak ada NDK/Vulkan/glslang di sandbox); nama folder data disc (AUDIO/DATA hanya dugaan dari
   string XBE); terjemahan "PHOTO SAVED TO PICTURES/FIFASTREET2" tidak cocok dengan nama folder baru (peninggalan lama, kosmetik).
+
+- 2026-12-21 (0.2.10, overlay FPS dua versi dari gambar referensi pengguna; BELUM dibuild/diuji di HP): lihat CHANGELOG.md. TERUKUR: kode gambar
+  (blok 0.2.10 di `src/common/menu.cpp`) dikompilasi `g++ -std=c++17 -Wall -Wextra` terhadap stub ImGui (tanpa peringatan) dan dirender ulang dengan font
+  yang sama pada layar 2400x1080: letak dan ukuran cocok dengan kedua gambar referensi (selisih sekitar 1-2 px gambar referensi). Tidak terukur: build
+  Android penuh (tidak ada NDK/SDL/Vulkan di sandbox), ketebalan cahaya angka di layar HP, dan apakah ImGui v1.91.0 memuat TTF hasil konversi
+  (Inter diubah dari OTF ke TTF dengan fontTools; subset ASCII + derajat; bila font tidak tampil, `ui::PerfFont` null dan overlay tidak digambar sama sekali).
+  DUGAAN: letak overlay (tengah atas, tinggi bar 9% tinggi layar, mulai 0,8% dari atas) menutupi sebagian HUD tengah (skor/"HIGH PASS 100", yang mulai
+  sekitar baris 8,1% tinggi layar); ukuran dan posisi ada di `DrawSimpleOverlay`/`DrawStreetOverlay` (faktor `k` dan `screen.y * 0.008f`), perlu disesuaikan
+  dari screenshot HP. Font gambar asli tidak tersedia (gambar dibuat AI): angka = Inter (cocok), judul nama HP SIMPLE = Poppins (mendekati, lebih lebar
+  dari Google Sans, jadi dirapatkan -0,8 px), judul grafiti STREET2 untuk HP selain "Google Pixel 7" = tulisan buatan kode (Comic Relief Bold bertepi hitam di atas bercak abu-abu, garis/tetesan kuning), mirip tetapi bukan huruf grafiti asli gambar. Logo G dihapus.
+  Cara cek: FPS OVERLAY = SIMPLE dan STREET2 di dalam pertandingan; bandingkan dengan `tools/ref/perf_simple.jpg` dan `perf_street.jpg`.
 
 - 2026-12-21 (0.2.9, aspek kamera 3D; BELUM dibuild/diuji di HP): project.zip lama pengguna (devbug35) sudah memuat caranya; alamatnya DIPERIKSA ulang di
   default.xbe FIFA Street 2 (SHA-1 9c59ced6...). TERUKUR: float 1.33 di 0x2CC7B8 (pembaca hanya 0xF5BA1 dan 0xF5BAF), float 0.7519 di 0x2CC7B4 (pembaca 0xF5BD3),

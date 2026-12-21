@@ -189,8 +189,8 @@ float CpuTemp() { return g_cpu_temp; }
 float GpuTemp() { return g_gpu_temp; }
 float BatteryTemp() { return g_battery_temp; }
 
-// 0.2.0.devbug22: the phone's name for the SIMPLE overlay ("Pixel 7a"): the market name when the system has one, else the model;
-// a maker's name goes in front unless the name has it already or the maker is Google (a Pixel is just "Pixel 7a")
+// 0.2.0.devbug22: the phone's name for the FPS overlay: the market name when the system has one, else the model;
+// a maker's name goes in front unless the name has it already. 0.2.10: Google too ("Google Pixel 7", as the player's reference pictures)
 const char* DeviceName() {
     static const std::string name = [] {
 #ifdef __ANDROID__
@@ -208,7 +208,7 @@ const char* DeviceName() {
         };
         const std::string lm = lower(maker);
         if (model.empty()) return maker.empty() ? std::string("Android") : maker;
-        if (maker.empty() || lm == "google" || lower(model).find(lm) != std::string::npos) return model;
+        if (maker.empty() || lower(model).find(lm) != std::string::npos) return model;
         maker[0] = char(std::toupper((unsigned char)maker[0]));
         return maker + " " + model;
 #else

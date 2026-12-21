@@ -1,3 +1,22 @@
+## 0.2.10 (Beta, belum dirilis)
+
+Permintaan pengguna: overlay FPS dua versi yang tampilannya 100% mirip dua gambar referensi (kolom FPS, RES, SUHU, GPU, CPU dan judul
+"Google Pixel 7 | Prdn."), fontnya wajib mirip. Belum dibuild dan belum diuji di HP.
+- Dua versi, dipilih di FPS OVERLAY (nilai tersimpan tidak berubah: STREET2 = 0, SIMPLE = 1, OFF = 2). `src/common/menu.cpp` (`DrawSimpleOverlay`,
+  `DrawStreetOverlay`) menggantikan panel lama (`perf_panel`, `perf_glyphs`) dan dua pil SIMPLE lama.
+  - SIMPLE: bar kaca gelap, label abu-abu di atas angka berwarna, sekat tipis, di atasnya logo G Google + nama HP + sekat + "Prdn.".
+  - STREET2: pelat logam bergrafiti (label dan sekat adalah piksel gambar), angka bercahaya di atasnya, judul grafiti di atas.
+- Font (dibangun ke library, `native/perf_fonts.h`, subset ASCII dan derajat): Inter Bold (angka SIMPLE), Inter ExtraBold (angka STREET2), Inter Medium
+  (label SIMPLE), Poppins Medium (nama HP SIMPLE) dan Comic Relief Bold (tulisan grafiti STREET2). Padanan terdekat font gambar (angka gambar = keluarga Inter; judul "Google Pixel 7" gambar 1
+  mirip Google Sans, padanan Poppins). Dimuat di `native/ui.cpp` (`ui::PerfFont`).
+- Aset (`tools/perf_panel_art.py`, sumber `tools/ref/perf_simple.jpg` dan `perf_street.jpg`): `perf_st_plate`, `perf_st_name`, `perf_st_brand`,
+  `perf_sm_g`, `perf_sm_brand`. Angka asli gambar dihapus dari pelat; angka digambar kode dengan warna kolom seperti gambar.
+- Nama HP (`native/stats.cpp` `DeviceName`): kini memakai nama pembuat juga untuk Google ("Google Pixel 7"). Judul grafiti STREET2 memakai gambar asli
+  bila namanya persis "Google Pixel 7"; HP/merek lain digambar sebagai tulisan grafiti (Comic Relief Bold, huruf sedikit naik-turun, tepi hitam, huruf
+  putih, bercak abu-abu, garis dan tetesan kuning). Logo G Google di SIMPLE dihapus (permintaan pengguna); aset `perf_sm_g.png` dan font Poppins Bold dibuang.
+- Resolusi ditulis sebagai nama (4K, QHD, FHD, HD) dengan "+" bila layar lebih lebar dari 16:9 (2400x1080 = "FHD+").
+- Warna angka kini tetap per kolom (seperti gambar), tidak lagi berubah menurut ambang FPS/CPU/GPU/suhu seperti SIMPLE 0.2.0.devbug18-23.
+
 ## 0.2.9 (Beta, belum dirilis)
 
 Permintaan pengguna: ambil dari repo Street-Android (FIFA Street pertama) cara widescreen (termasuk perbaikan widescreen di menu) dan cara membaca

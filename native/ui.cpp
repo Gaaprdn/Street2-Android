@@ -13,6 +13,7 @@
 #include "common/menu.h"
 #include "host.h"
 #include "panel_font.h"
+#include "perf_fonts.h"
 
 namespace ui {
 
@@ -180,6 +181,9 @@ ImFont* PlainFont() { return g_plain; }
 // the settings panel's own face, as its picture's: Roboto Condensed Bold from the APK's assets
 static ImFont* g_bold = nullptr;
 ImFont* BoldFont() { return g_bold; }
+// 0.2.10: the FPS overlay's faces (native/perf_fonts.h): 0 Inter Bold, 1 Inter ExtraBold, 2 Inter Medium, 3 Poppins Medium, 4 Comic Relief Bold
+static ImFont* g_perf[5] = {};
+ImFont* PerfFont(int which) { return which >= 0 && which < 5 ? g_perf[which] : nullptr; }
 
 // The face is built into the library (panel_font.h), not read from the APK's assets: a lookup by path can fail on a
 // platform and leave ImGui's pixel font on the panel, which is what 0.1.6 showed
@@ -190,6 +194,14 @@ static ImFont* AddBoldFont(ImFontAtlas* atlas) {
     bold.OversampleV = 2;
     return atlas->AddFontFromMemoryTTF(const_cast<unsigned char*>(kPanelFontData), int(kPanelFontSize), 56.0f,
                                        &bold);  // over the size it is drawn at on 1080p
+}
+
+static ImFont* AddPerfFont(ImFontAtlas* atlas, const unsigned char* data, size_t size) {
+    ImFontConfig config;
+    config.FontDataOwnedByAtlas = false;  // static data
+    config.OversampleH = 2;
+    config.OversampleV = 2;
+    return atlas->AddFontFromMemoryTTF(const_cast<unsigned char*>(data), int(size), 64.0f, &config);
 }
 
 bool ApplyGameFont() {
@@ -207,12 +219,18 @@ bool ApplyGameFont() {
     atlas->Clear();
     g_plain = nullptr;
     g_bold = nullptr;
+    for (ImFont*& f : g_perf) f = nullptr;
     ImFontConfig config;
     config.SizePixels = float(font.line_height);
     ImFont* base = atlas->AddFontDefault(&config);
     // The game's glyphs go on base only. The settings panel uses the built-in Roboto Condensed Bold; no system font
     // is looked up (a missing file asserts inside ImGui)
     g_bold = AddBoldFont(atlas);
+    g_perf[0] = AddPerfFont(atlas, kPerfInterBoldData, kPerfInterBoldSize);
+    g_perf[1] = AddPerfFont(atlas, kPerfInterExtraBoldData, kPerfInterExtraBoldSize);
+    g_perf[2] = AddPerfFont(atlas, kPerfInterMediumData, kPerfInterMediumSize);
+    g_perf[3] = AddPerfFont(atlas, kPerfPoppinsMediumData, kPerfPoppinsMediumSize);
+    g_perf[4] = AddPerfFont(atlas, kPerfComicBoldData, kPerfComicBoldSize);
     if (!g_plain) g_plain = g_bold ? g_bold : atlas->AddFontDefault(&config);
     std::vector<int> rects;
     rects.reserve(font.glyphs.size());

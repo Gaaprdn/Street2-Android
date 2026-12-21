@@ -18,3 +18,9 @@ HAPUS: app/src/main/java/Recomp/PrdnID/Street2/UpdateChecker.java
 # 0.2.8: skin dialog tunggal StreetScreen.
 HAPUS: app/src/main/java/Recomp/PrdnID/FifaStreet2/GlassDialog.java
 HAPUS: app/src/main/java/Recomp/PrdnID/FifaStreet2/StreetDialog.java
+
+# 0.2.10: panel FPS lama diganti overlay dua versi (aset baru perf_st_*, perf_sm_*).
+HAPUS: app/src/main/assets/touch/perf_panel.png
+HAPUS: app/src/main/assets/touch/perf_glyphs.png
+HAPUS: app/src/main/assets/touch/perf_sm_g.png
+HAPUS: tools/fonts/Poppins-Bold.ttf
