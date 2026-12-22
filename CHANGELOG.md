@@ -1,3 +1,9 @@
+## 0.3.4 (belum dirilis, belum diuji di HP)
+
+- L, R, LT, RT, L3, R3 dan analog di menu memakai tema WHITE LINE.
+- Edit Layout match kini memuat semua tombol (L, R, LT, RT, L3, R3, D-pad). Bawaan tersembunyi; pilih lalu SHOW.
+- LT di match jadi tombol biasa (geser turbo tidak ada lagi).
+
 ## 0.3.3 (belum dirilis, belum diuji di HP)
 
 - Perbaikan layar hitam lalu force close di pertandingan: aset pertandingan dimuat langsung, tidak lagi di latar belakang

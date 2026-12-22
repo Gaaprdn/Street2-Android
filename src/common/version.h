@@ -2,7 +2,7 @@
 // Satu-satunya sumber nomor versi (dibaca juga oleh app/build.gradle dan workflow lewat baris APP_VERSION di bawah).
 // Aturan: mulai 0.1.0 (Beta); SETIAP update berikutnya menaikkan versi (0.1.1, 0.1.2, ...); update besar naik minor (0.2.0).
 // Setiap kenaikan ditulis di CHANGELOG.md. Riwayat versi port NBA Street V3 ada di arsip/CHANGELOG_NBA.md.
-#define APP_VERSION "0.3.3"
+#define APP_VERSION "0.3.4"
 // build percobaan: baris di bawah membuat build.yml TIDAK merilis ke repo publik. hapus setelah diuji di HP.
 #define APP_VERSION_SUFFIX "uji"
 // Label tahap di chip versi panel pengaturan ("v0.1.0 (Beta)"); kosongkan ("") saat rilis stabil.

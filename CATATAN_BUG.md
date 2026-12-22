@@ -4,6 +4,9 @@
 Versi 0.2.18 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
 
 ## Riwayat
+- 2026-12-22 (0.3.4; BELUM dibuild/diuji di HP): permintaan pengguna: tombol hidden bertema WHITE LINE; match memuat semua
+  tombol, hidden bawaan (match_version 17 memaksa yang baru hidden pada simpanan lama). Gambar: tools/whiteline_extra_art.py.
+  Diubah: native/touch.cpp. XBOX tidak diubah tampilannya. Cek: Edit Layout match dan menu, SHOW, lalu tekan di pertandingan.
 - 2026-12-22 (0.3.3; BELUM dibuild/diuji di HP): TECNO LJ7, pengaman 0xAB3B4 jalan tetapi layar hitam lalu SIGSEGV
   (fault 0x100000464, 2 laporan). TERUKUR: fc_diag, 0xF2490 mengembalikan 0 (jalur antrean) dan isian 0xF28D7 tidak datang
   sebelum dipakai; pertandingan pertama di sesi yang sama terisi. DUGAAN: objek itu lapangan (layar hitam hanya lapangan
