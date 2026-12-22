@@ -1,3 +1,7 @@
+## 0.2.17 (Beta, belum dirilis)
+
+- GENERAL > UNLOCK ALL: semua lapangan, seragam, pemain, dan trik terbuka. Menyalakannya perlu password; mematikannya bebas.
+
 ## 0.2.16 (Beta, belum dirilis)
 
 - Pengaturan MATCH BUTTONS (AUTO / HAS BALL / NO BALL) dihapus seluruhnya; tombol serang/bertahan selalu otomatis.

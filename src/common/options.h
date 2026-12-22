@@ -60,7 +60,7 @@ struct Options {
     bool cheat_speedbreaker = false;  // the speedbreaker never runs out
     bool cheat_cash = false;          // the career's cash kept at kCheatCash
     bool cheat_no_police = false;     // no new cops or pursuits
-    bool cheat_unlock_all = false;    // 0.2.7: developer mode only: every venue, kit, player and trick unlocked (src/game/unlock_all.cpp)
+    bool cheat_unlock_all = false;    // 0.2.17: password-gated: every venue, kit, player and trick unlocked (src/game/unlock_all.cpp)
     bool cheat_no_traffic = false;    // no traffic cars, src/game/game.cpp
     bool cheat_drag_shift = false;    // the gears shift by themselves in drag races, from the next race
     bool skip_movies = false;         // the movies end as they start, src/game/game.cpp

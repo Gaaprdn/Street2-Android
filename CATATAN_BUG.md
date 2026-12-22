@@ -1,7 +1,7 @@
 # Catatan bug dan riwayat (FIFA Street 2)
 
 ## Status
-Versi 0.2.16 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
+Versi 0.2.17 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
 
 ## Riwayat
 - 2026-12-18 (tahap 1 dan 2, 0.1.0):
@@ -126,3 +126,8 @@ Versi 0.2.16 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NB
 - 2026-12-22 (0.2.16): pengaturan MATCH BUTTONS dibuang dari kode (g_role_mode, MatchRoleName, StepMatchRole, RoleAuto,
   terjemahannya); peran selalu dari pemegang bola. Pilihan AUTO di catatan 0.2.15 tidak ada lagi. touch.cpp belum dikompilasi (tanpa SDL3).
   BELUM dibuild/diuji di HP.
+
+- 2026-12-22 (0.2.17, UNLOCK ALL berpassword; BELUM dibuild/diuji di HP): src/game/unlock_all.cpp diisi dari project lama; TERUKUR
+  (disassembly): 0x2E780, 0x2E7F0, 0x2E810, 0x33300, 0x35F65 (elemen 0xC, bendera +8). Password di src/common/menu.cpp
+  (kUnlockPassword). DUGAAN: profil yang disimpan game ikut membawa status terbuka, jadi OFF belum tentu mengunci lagi.
+  Cara cek: GENERAL > UNLOCK ALL, isi password, buka Select Venue dan pemilihan seragam.

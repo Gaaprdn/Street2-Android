@@ -135,6 +135,8 @@ constexpr Entry kEntries[] = {
     {"INFINITE SPEEDBREAKER", {{}, {}, {}, {}, u"Speedbreaker tak terbatas"}},
     {"MAX CASH", {{}, {}, {}, {}, u"Uang maksimal"}},
     {"NO POLICE", {{}, {}, {}, {}, u"Tanpa polisi"}},
+    {"ENTER PASSWORD", {{}, {}, {}, {}, u"Masukkan password"}},
+    {"WRONG PASSWORD", {{}, {}, {}, {}, u"Password salah"}},
     {"UNLOCK ALL", {{}, {}, {}, {}, u"Buka semua"}},
     {"NO TRAFFIC", {{}, {}, {}, {}, u"Tanpa lalu lintas"}},
     {"AUTO SHIFT IN DRAG", {{}, {}, {}, {}, u"Gigi otomatis di drag"}},

@@ -483,6 +483,7 @@ constexpr Row kGeneralRows[] = {
     {Kind::Value, kLanguage, "LANGUAGE"},
     {Kind::Value, kAudioOutput, "AUDIO OUTPUT"},
     {Kind::Value, kSkipMovies, "SKIP MOVIES"},
+    {Kind::Value, kCheatUnlockAll, "UNLOCK ALL"},  // 0.2.17: minta password (RowText)
     // 0.2.1: HUD LOG and GPU LOG rows are gone from the official build (the logs stay off, see hudlog.cpp/gpulog.cpp).
     // devbug40 (the player's request): update check and bug report in the settings (the report is put together automatically)
     {Kind::Link, kCheckUpdates, "CHECK UPDATE"},
@@ -494,13 +495,13 @@ constexpr Row kGeneralDevRows[] = {
     {Kind::Value, kLanguage, "LANGUAGE"},
     {Kind::Value, kAudioOutput, "AUDIO OUTPUT"},
     {Kind::Value, kSkipMovies, "SKIP MOVIES"},
+    {Kind::Value, kCheatUnlockAll, "UNLOCK ALL"},  // 0.2.17: minta password (RowText)
     {Kind::Link, kCheckUpdates, "CHECK UPDATE"},
     {Kind::Link, kReportBug, "REPORT BUG"},
     {Kind::Heading, -1, "DEVELOPER"},
     {Kind::Value, kGpuLog, "GPU LOG"},
     {Kind::Value, kPerfLog, "PERFORMANCE LOG"},
     {Kind::Value, kHudSkip, "SKIP HUD DRAWS"},
-    {Kind::Value, kCheatUnlockAll, "UNLOCK ALL"},  // 0.2.7: semua venue, kit, pemain, trik (src/game/unlock_all.cpp)
 };
 
 // the panel's alone: the game's options menu (src/game/options_menu.cpp) shows no section of it
@@ -509,7 +510,6 @@ constexpr Row kCheatRows[] = {
     {Kind::Value, kCheatSpeedbreaker, "INFINITE SPEEDBREAKER"},
     {Kind::Value, kCheatCash, "MAX CASH"},
     {Kind::Value, kCheatNoPolice, "NO POLICE"},
-    {Kind::Value, kCheatUnlockAll, "UNLOCK ALL"},
     {Kind::Value, kCheatNoTraffic, "NO TRAFFIC"},
     {Kind::Value, kCheatDragShift, "AUTO SHIFT IN DRAG"},
 };
@@ -572,7 +572,6 @@ bool* ToggleFlag(Settings& s, int id) {
         case kCheatSpeedbreaker: return &o.cheat_speedbreaker;
         case kCheatCash: return &o.cheat_cash;
         case kCheatNoPolice: return &o.cheat_no_police;
-        case kCheatUnlockAll: return &o.cheat_unlock_all;
         case kCheatDragShift: return &o.cheat_drag_shift;
         case kCheatNoTraffic: return &o.cheat_no_traffic;
         case kSkipMovies: return &o.skip_movies;
@@ -786,10 +785,28 @@ void StepInputRow(int id, int step, char (&text)[64]) {
     }
 }
 
+// 0.2.17 (permintaan pengguna): UNLOCK ALL dinyalakan lewat password; mematikannya bebas
+constexpr char kUnlockPassword[] = "290698";
+constexpr size_t kPasswordLen = sizeof(kUnlockPassword) - 1;
+std::atomic<bool> g_pw_ask{false};  // keypad diminta / sedang tampil
+std::string g_pw_input;
+bool g_pw_wrong = false;
+
+void AskPassword() {
+    g_pw_input.clear();
+    g_pw_wrong = false;
+    g_pw_ask = true;
+}
+
 // steps the value first when step is not zero
 std::string RowText(int id, int step, Settings& s = Get()) {
     char text[64] = "";
-    if (bool* on = ToggleFlag(s, id)) {
+    if (id == kCheatUnlockAll) {
+        game::Options& o = game::Opt();
+        if (step && o.cheat_unlock_all) o.cheat_unlock_all = false;
+        else if (step) AskPassword();
+        std::snprintf(text, sizeof(text), "%s", OnOff(o.cheat_unlock_all));
+    } else if (bool* on = ToggleFlag(s, id)) {
         Flip(*on, step);
         std::snprintf(text, sizeof(text), "%s", OnOff(*on));
     } else if (!StepDisplayRow(id, step, s, text) && !StepGraphicsRow(id, step, s, text)) {
@@ -850,6 +867,7 @@ void RestoreDefaults(int page) {
     o.gpu_log = keep.gpu_log;
     o.perf_log = keep.perf_log;
     o.hud_skip = keep.hud_skip;
+    o.cheat_unlock_all = keep.cheat_unlock_all;
     Changed();
 }
 
@@ -1012,7 +1030,6 @@ void DevTap() {
         o.gpu_log = false;
         o.perf_log = false;
         o.hud_skip = false;
-        o.cheat_unlock_all = false;
     }
     g_dev_msg_on = o.dev_mode;
     g_dev_msg_at = now;
@@ -1231,6 +1248,61 @@ void DragScroll() {
     ImGui::ClearActiveID();
 }
 
+void PasswordKey(char key) {
+    g_pw_wrong = false;
+    if (g_pw_input.size() < kPasswordLen) g_pw_input += key;
+    if (g_pw_input.size() < kPasswordLen) return;
+    if (g_pw_input == kUnlockPassword) {
+        game::Opt().cheat_unlock_all = true;
+        g_pw_ask = false;
+        Changed();
+    } else {
+        g_pw_wrong = true;
+    }
+    g_pw_input.clear();
+}
+
+// keypad angka di atas panel; u = satu piksel gambar panel
+void DrawPassword(float u) {
+    constexpr const char* kId = "##password";
+    if (g_pw_ask && !ImGui::IsPopupOpen(kId)) ImGui::OpenPopup(kId);
+    const ImGuiViewport* vp = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(vp->GetCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(20 * u, 20 * u));
+    ImGui::PushStyleColor(ImGuiCol_PopupBg, IM_COL32(20, 20, 24, 245));
+    constexpr ImGuiWindowFlags kFlags = ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar |
+                                        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings;
+    if (ImGui::BeginPopupModal(kId, nullptr, kFlags)) {
+        const ImVec2 key(110 * u, 62 * u);
+        const float wide = 3 * key.x + 2 * ImGui::GetStyle().ItemSpacing.x;
+        const std::string title = Ui(g_pw_wrong ? "WRONG PASSWORD" : "ENTER PASSWORD");
+        ImGui::TextUnformatted(title.c_str());
+        std::string dots;
+        for (size_t i = 0; i < kPasswordLen; i++) dots += i < g_pw_input.size() ? "* " : "- ";
+        ImGui::TextUnformatted(dots.c_str());
+        for (int i = 0; i < 12; i++) {
+            // 1..9, lalu hapus, 0, batal
+            const char digit = i < 9 ? char('1' + i) : i == 10 ? '0' : 0;
+            const std::string label = digit ? std::string(1, digit) : i == 9 ? std::string("<") : std::string("X");
+            if (i % 3) ImGui::SameLine();
+            if (ImGui::Button(label.c_str(), key)) {
+                if (digit) PasswordKey(digit);
+                else if (i == 9) { if (!g_pw_input.empty()) g_pw_input.pop_back(); }
+                else g_pw_ask = false;
+            }
+        }
+        for (int d = 0; d <= 9; d++) {  // keyboard fisik
+            if (ImGui::IsKeyPressed(ImGuiKey(ImGuiKey_0 + d), false) || ImGui::IsKeyPressed(ImGuiKey(ImGuiKey_Keypad0 + d), false))
+                PasswordKey(char('0' + d));
+        }
+        ImGui::Dummy(ImVec2(wide, 0));
+        if (!g_pw_ask) ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+    }
+    ImGui::PopStyleColor();
+    ImGui::PopStyleVar();
+}
+
 void DrawPanel() {
     const ImGuiViewport* vp = ImGui::GetMainViewport();
     // 0.1.6: the settings panel in its picture's face (the fps counter and the rest keep the game's)
@@ -1273,6 +1345,7 @@ void DrawPanel() {
         DragScroll();
         ImGui::EndChild();
         DrawFooter();
+        DrawPassword(u);
     }
     ImGui::End();
     ImGui::PopStyleVar(10);
@@ -1506,6 +1579,7 @@ void ToggleMenu() {
     g_open.store(open, std::memory_order_relaxed);
     g_capture = -1;
     g_pad_capture = -1;
+    g_pw_ask = false;
     if (open) input::ReleaseCursor();
 }
 
