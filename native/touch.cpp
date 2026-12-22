@@ -1019,10 +1019,8 @@ game::Scene SceneNow() {
 }
 
 // the control SKIP (A) or START (Start) stands for in the bottom right corner, in the scene that has it
-bool SceneCorner(size_t i) {
-    if (i >= kButtonCount) return false;
-    const game::Scene s = SceneNow();
-    return s == game::Scene::Skip && kButtons[i].press == kAnalogA;  // 0.6.8: the title has no corner pill, a touch anywhere continues
+bool SceneCorner(size_t) {
+    return false;  // 0.2.8: tombol SKIP film dihapus; judul juga tanpa pil pojok (sentuh di mana saja)
 }
 
 // which controls a scene shows: the settings gear always; none in the logos; SKIP; START; dpad and A; dpad, A and B (the
@@ -1033,7 +1031,7 @@ bool SceneShown(size_t i, game::Scene s) {
     const int p = b.press;
     switch (s) {
         case game::Scene::Clean: return false;
-        case game::Scene::Skip: return p == kAnalogA;
+        case game::Scene::Skip: return false;  // 0.2.8: tanpa tombol SKIP film
         case game::Scene::Start: return false;  // 0.6.8: touch anywhere (FingerDown/FingerUp), the gear stays (keep)
         // 0.6.20 (the player's request): the menus can be touched now, so A and B are gone from the screen; only the dpad
         // stays. A tap presses A, the hint bar's words press B/X/Y (HintAt)

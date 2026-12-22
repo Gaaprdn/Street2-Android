@@ -136,3 +136,7 @@ Versi 0.2.18 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NB
   UNLOCK ALL pada screenshot BELUM DIKETAHUI. DUGAAN penyebab: ApplyCheats menolak profil di alamat >= 128 MB (memori contiguous
   ada di 0x80000000). Diganti mem::IsCommitted; ditambah hook 0x37DBB (TERUKUR: Select Venue 0x1703B6 -> 0x37DA0, byte [eax+8]).
   Cek: logs/unlock_diag.log (alamat profil, jumlah terkunci, cek_game). File tidak ada = UNLOCK ALL mati atau build lama.
+
+- 2026-12-22 (0.2.8 rilis publik): splash baru, SKIP MOVIES/tombol SKIP dihapus, peringatan Telegram di UNLOCK ALL, rilis otomatis di build.yml.
+  BELUM DIBUILD/DIUJI. Perlu: secret RELEASE_TOKEN; build.yml diunggah manual (ekstrak.yml melewati .github); kunci tanda tangan
+  harus sama dengan rilis 0.2.7 (belum diverifikasi).

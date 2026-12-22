@@ -442,7 +442,7 @@ public class Street2Activity extends SDLActivity {
             else return;
         }
         final boolean has = gameInPlace();
-        StreetScreen s = new StreetScreen(this).title(getString(R.string.start_title));
+        StreetScreen s = new StreetScreen(this).title("");  // 0.2.8: judul sudah ada di gambar splash
         if (has) {
             // 0.2.8: no folder plate once the game is in place (user's request); without the game the plate below stays
             s.text(getString(R.string.start_text))

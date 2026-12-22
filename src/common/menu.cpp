@@ -366,7 +366,7 @@ enum RowId { kRenderResolution, kMaxFps, kVsync, kFpsOverlay, kAudioOutput, kLan
              kTouchOpacity, kTouchSize, kTouchEdit, kCheckUpdates, kReportBug, kAspectRatio,
              kStickMode, kMatchLook, kSceneButtons, kControlTheme, kThemeUploadAttack, kThemeUploadDefend, kThemeUploadDpad, kThemeExample,
              kCheatNos, kCheatSpeedbreaker, kCheatCash, kCheatNoPolice, kCheatUnlockAll,
-             kSkipMovies, kHudLog, kGpuLog, kPerfLog, kHudSkip, kCheatDragShift, kCheatNoTraffic,
+             kHudLog, kGpuLog, kPerfLog, kHudSkip, kCheatDragShift, kCheatNoTraffic,
              kGraphicsQuality, kColorStyle,
              kGfxBloom, kGfxShadows, kGfxReflections, kGfxWaterDrops, kGfxTexDetail, kGfxAniso, kGfxFxaa, kGfxEffectDetail, kGfxTexColor,
              kButtonSel, kButtonSize, kButtonX, kButtonY, kButtonOpacity, kButtonShown };
@@ -482,7 +482,6 @@ constexpr Row kTouchCustomRows[] = {
 constexpr Row kGeneralRows[] = {
     {Kind::Value, kLanguage, "LANGUAGE"},
     {Kind::Value, kAudioOutput, "AUDIO OUTPUT"},
-    {Kind::Value, kSkipMovies, "SKIP MOVIES"},
     {Kind::Value, kCheatUnlockAll, "UNLOCK ALL"},  // 0.2.17: minta password (RowText)
     // 0.2.1: HUD LOG and GPU LOG rows are gone from the official build (the logs stay off, see hudlog.cpp/gpulog.cpp).
     // devbug40 (the player's request): update check and bug report in the settings (the report is put together automatically)
@@ -494,7 +493,6 @@ constexpr Row kGeneralRows[] = {
 constexpr Row kGeneralDevRows[] = {
     {Kind::Value, kLanguage, "LANGUAGE"},
     {Kind::Value, kAudioOutput, "AUDIO OUTPUT"},
-    {Kind::Value, kSkipMovies, "SKIP MOVIES"},
     {Kind::Value, kCheatUnlockAll, "UNLOCK ALL"},  // 0.2.17: minta password (RowText)
     {Kind::Link, kCheckUpdates, "CHECK UPDATE"},
     {Kind::Link, kReportBug, "REPORT BUG"},
@@ -574,7 +572,6 @@ bool* ToggleFlag(Settings& s, int id) {
         case kCheatNoPolice: return &o.cheat_no_police;
         case kCheatDragShift: return &o.cheat_drag_shift;
         case kCheatNoTraffic: return &o.cheat_no_traffic;
-        case kSkipMovies: return &o.skip_movies;
         case kHudLog: return &o.hud_log;
         case kGpuLog: return &o.gpu_log;
         case kPerfLog: return &o.perf_log;
@@ -1280,6 +1277,11 @@ void DrawPassword(float u) {
         std::string dots;
         for (size_t i = 0; i < kPasswordLen; i++) dots += i < g_pw_input.size() ? "* " : "- ";
         ImGui::TextUnformatted(dots.c_str());
+        // 0.2.8 (permintaan pengguna): kode hanya dibagikan di Telegram
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + wide);
+        ImGui::TextUnformatted("Kode hanya dibagikan di telegram gabung untuk tahu");
+        ImGui::PopTextWrapPos();
+        if (ImGui::Button("GABUNG TELEGRAM", ImVec2(wide, key.y))) SDL_OpenURL("https://t.me/PrdnID");
         for (int i = 0; i < 12; i++) {
             // 1..9, lalu hapus, 0, batal
             const char digit = i < 9 ? char('1' + i) : i == 10 ? '0' : 0;

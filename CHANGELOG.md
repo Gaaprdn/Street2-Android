@@ -1,3 +1,11 @@
+## 0.2.8 (Beta, rilis publik)
+
+Nomor mengikuti repo rilis PrdnID/FS2-Android (rilis terakhir di sana 0.2.7). Berisi juga perubahan internal 0.2.9 sampai 0.2.18 di bawah.
+- Splash dan semua layar/dialog sebelum game memakai gambar baru (`assets/street/bg_start.jpg`); judul teks di layar awal dibuang.
+- Baris SKIP MOVIES di pengaturan dan tombol sentuh SKIP film dihapus.
+- UNLOCK ALL: peringatan "Kode hanya dibagikan di telegram gabung untuk tahu" dan tombol GABUNG TELEGRAM (t.me/PrdnID).
+- build.yml: rilis otomatis ke PrdnID/FS2-Android (secret RELEASE_TOKEN), catatan dari `ci/release_notes.md`; cek pembaruan aktif.
+
 ## 0.2.18 (Beta, belum dirilis)
 
 - Perbaikan UNLOCK ALL (lapangan masih LOCKED): batas alamat profil yang terlalu sempit dibuang, ditambah hook di pengecekan

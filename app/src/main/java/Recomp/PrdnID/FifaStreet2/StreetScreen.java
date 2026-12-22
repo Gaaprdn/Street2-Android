@@ -257,8 +257,10 @@ final class StreetScreen implements DialogHandle {
         column.setPadding(side, (int) (30 * u), side, (int) (34 * u));
         root.addView(column, new FrameLayout.LayoutParams(-1, -1));
 
-        TextView t = label(title, 38, 0xFFFFFFFF, bold);
-        column.addView(t, lp(-2, -2, 0, 0, 0, 12));
+        if (title.length() > 0) {
+            TextView t = label(title, 38, 0xFFFFFFFF, bold);
+            column.addView(t, lp(-2, -2, 0, 0, 0, 12));
+        }
         if (text.length() > 0) {
             TextView d = label(text, 19, 0xFFF0E6DA, medium);
             d.setLineSpacing(0, 1.12f);

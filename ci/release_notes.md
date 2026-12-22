@@ -1,0 +1,4 @@
+- Tampilan splash baru
+- Tombol skip movie dihapus
+- Unlock All: kode dibagikan di Telegram (t.me/PrdnID)
+- Perbaikan widescreen, tombol pertandingan, dan overlay FPS
