@@ -1,3 +1,16 @@
+## 0.3.0 (Beta)
+
+- CHEATS > SEMUA CHEAT: menyalakan atau mematikan semua cheat sekaligus.
+- Kode cukup diisi sekali; disimpan dan tidak ditanya lagi.
+- Cheat baru: UNLOCK RULE THE STREET dan BELANJA SEPUASNYA (SP 1.000.000), memakai saklar bawaan game. Belum diuji di HP.
+
+## 0.2.9 (Beta, rilis publik)
+
+- Bawaan baru: RESOLUTION = NATIVE, INTERFACE WIDTH = FULL SCREEN (pengaturan yang sudah tersimpan tidak diubah).
+- Nama game di splash (di atas deskripsi) dikembalikan.
+- UNLOCK ALL pindah ke tab CHEATS dan dipecah: tempat, pemain, seragam, trik; peringatan dan tombol Telegram di halaman itu.
+- CHEATS > 99999 SKILL BILLS (SP) untuk Rule the Street (password). Alamat terukur di XBE, belum diuji di HP.
+
 ## 0.2.8 (Beta, rilis publik)
 
 Nomor mengikuti repo rilis PrdnID/FS2-Android (rilis terakhir di sana 0.2.7). Berisi juga perubahan internal 0.2.9 sampai 0.2.18 di bawah.

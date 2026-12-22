@@ -365,7 +365,7 @@ void Changed() {
 enum RowId { kRenderResolution, kMaxFps, kVsync, kFpsOverlay, kAudioOutput, kLanguage,
              kTouchOpacity, kTouchSize, kTouchEdit, kCheckUpdates, kReportBug, kAspectRatio,
              kStickMode, kMatchLook, kSceneButtons, kControlTheme, kThemeUploadAttack, kThemeUploadDefend, kThemeUploadDpad, kThemeExample,
-             kCheatNos, kCheatSpeedbreaker, kCheatCash, kCheatNoPolice, kCheatUnlockAll,
+             kCheatNos, kCheatSpeedbreaker, kCheatCash, kCheatNoPolice, kUnlockVenues, kUnlockPlayers, kUnlockKits, kUnlockTricks, kJoinTelegram, kCheatSkillBills, kCheatAll, kUnlockRts, kFreeShop,
              kHudLog, kGpuLog, kPerfLog, kHudSkip, kCheatDragShift, kCheatNoTraffic,
              kGraphicsQuality, kColorStyle,
              kGfxBloom, kGfxShadows, kGfxReflections, kGfxWaterDrops, kGfxTexDetail, kGfxAniso, kGfxFxaa, kGfxEffectDetail, kGfxTexColor,
@@ -482,7 +482,6 @@ constexpr Row kTouchCustomRows[] = {
 constexpr Row kGeneralRows[] = {
     {Kind::Value, kLanguage, "LANGUAGE"},
     {Kind::Value, kAudioOutput, "AUDIO OUTPUT"},
-    {Kind::Value, kCheatUnlockAll, "UNLOCK ALL"},  // 0.2.17: minta password (RowText)
     // 0.2.1: HUD LOG and GPU LOG rows are gone from the official build (the logs stay off, see hudlog.cpp/gpulog.cpp).
     // devbug40 (the player's request): update check and bug report in the settings (the report is put together automatically)
     {Kind::Link, kCheckUpdates, "CHECK UPDATE"},
@@ -493,7 +492,6 @@ constexpr Row kGeneralRows[] = {
 constexpr Row kGeneralDevRows[] = {
     {Kind::Value, kLanguage, "LANGUAGE"},
     {Kind::Value, kAudioOutput, "AUDIO OUTPUT"},
-    {Kind::Value, kCheatUnlockAll, "UNLOCK ALL"},  // 0.2.17: minta password (RowText)
     {Kind::Link, kCheckUpdates, "CHECK UPDATE"},
     {Kind::Link, kReportBug, "REPORT BUG"},
     {Kind::Heading, -1, "DEVELOPER"},
@@ -504,12 +502,17 @@ constexpr Row kGeneralDevRows[] = {
 
 // the panel's alone: the game's options menu (src/game/options_menu.cpp) shows no section of it
 constexpr Row kCheatRows[] = {
-    {Kind::Value, kCheatNos, "INFINITE NITROUS"},
-    {Kind::Value, kCheatSpeedbreaker, "INFINITE SPEEDBREAKER"},
-    {Kind::Value, kCheatCash, "MAX CASH"},
-    {Kind::Value, kCheatNoPolice, "NO POLICE"},
-    {Kind::Value, kCheatNoTraffic, "NO TRAFFIC"},
-    {Kind::Value, kCheatDragShift, "AUTO SHIFT IN DRAG"},
+    {Kind::Heading, -1, "CHEATS"},
+    {Kind::Value, kCheatAll, "SEMUA CHEAT"},
+    {Kind::Value, kUnlockRts, "UNLOCK RULE THE STREET"},
+    {Kind::Value, kUnlockVenues, "UNLOCK VENUES"},
+    {Kind::Value, kUnlockPlayers, "UNLOCK PLAYERS"},
+    {Kind::Value, kUnlockKits, "UNLOCK KITS"},
+    {Kind::Value, kUnlockTricks, "UNLOCK TRICKS"},
+    {Kind::Value, kCheatSkillBills, "99999 SKILL BILLS (SP)"},  // Rule the Street
+    {Kind::Value, kFreeShop, "BELANJA SEPUASNYA (SP 1.000.000)"},
+    {Kind::Heading, -1, "Kode hanya dibagikan di telegram gabung untuk tahu"},
+    {Kind::Link, kJoinTelegram, "GABUNG TELEGRAM"},
 };
 
 // the credits' names, an info row's id; as they are, untranslated
@@ -795,14 +798,50 @@ void AskPassword() {
     g_pw_ask = true;
 }
 
+int g_pw_row = -1;          // saklar yang menunggu password
+
+bool* UnlockFlag(int id) {
+    game::Options& o = game::Opt();
+    switch (id) {
+        case kUnlockVenues: return &o.cheat_unlock_venues;
+        case kUnlockPlayers: return &o.cheat_unlock_players;
+        case kUnlockKits: return &o.cheat_unlock_kits;
+        case kUnlockTricks: return &o.cheat_unlock_tricks;
+        case kCheatSkillBills: return &o.cheat_skill_bills;
+        case kUnlockRts: return &o.cheat_unlock_rts;
+        case kFreeShop: return &o.cheat_free_shop;
+        default: return nullptr;
+    }
+}
+
+// SEMUA CHEAT: setiap saklar yang dikenal UnlockFlag
+constexpr int kCodeCheats[] = {kUnlockRts, kUnlockVenues, kUnlockPlayers, kUnlockKits, kUnlockTricks, kCheatSkillBills, kFreeShop};
+bool AllCheatsOn() {
+    for (int id : kCodeCheats)
+        if (!*UnlockFlag(id)) return false;
+    return true;
+}
+void SetAllCheats(bool on) {
+    for (int id : kCodeCheats) *UnlockFlag(id) = on;
+}
+
 // steps the value first when step is not zero
 std::string RowText(int id, int step, Settings& s = Get()) {
     char text[64] = "";
-    if (id == kCheatUnlockAll) {
-        game::Options& o = game::Opt();
-        if (step && o.cheat_unlock_all) o.cheat_unlock_all = false;
-        else if (step) AskPassword();
-        std::snprintf(text, sizeof(text), "%s", OnOff(o.cheat_unlock_all));
+    if (id == kCheatAll) {
+        if (step && (AllCheatsOn() || game::Opt().cheat_code_ok)) SetAllCheats(!AllCheatsOn());
+        else if (step) {
+            g_pw_row = id;
+            AskPassword();
+        }
+        std::snprintf(text, sizeof(text), "%s", OnOff(AllCheatsOn()));
+    } else if (bool* unlock = UnlockFlag(id)) {
+        if (step && (*unlock || game::Opt().cheat_code_ok)) *unlock = !*unlock;
+        else if (step) {
+            g_pw_row = id;
+            AskPassword();
+        }
+        std::snprintf(text, sizeof(text), "%s", OnOff(*unlock));
     } else if (bool* on = ToggleFlag(s, id)) {
         Flip(*on, step);
         std::snprintf(text, sizeof(text), "%s", OnOff(*on));
@@ -840,7 +879,13 @@ void RestoreDefaults(int page) {
         o.cheat_speedbreaker = none.cheat_speedbreaker;
         o.cheat_cash = none.cheat_cash;
         o.cheat_no_police = none.cheat_no_police;
-        o.cheat_unlock_all = none.cheat_unlock_all;
+        o.cheat_unlock_venues = none.cheat_unlock_venues;
+        o.cheat_unlock_players = none.cheat_unlock_players;
+        o.cheat_unlock_kits = none.cheat_unlock_kits;
+        o.cheat_unlock_tricks = none.cheat_unlock_tricks;
+        o.cheat_skill_bills = none.cheat_skill_bills;
+        o.cheat_unlock_rts = none.cheat_unlock_rts;
+        o.cheat_free_shop = none.cheat_free_shop;
         o.cheat_drag_shift = none.cheat_drag_shift;
         o.cheat_no_traffic = none.cheat_no_traffic;
         Changed();
@@ -864,7 +909,14 @@ void RestoreDefaults(int page) {
     o.gpu_log = keep.gpu_log;
     o.perf_log = keep.perf_log;
     o.hud_skip = keep.hud_skip;
-    o.cheat_unlock_all = keep.cheat_unlock_all;
+    o.cheat_unlock_venues = keep.cheat_unlock_venues;
+    o.cheat_unlock_players = keep.cheat_unlock_players;
+    o.cheat_unlock_kits = keep.cheat_unlock_kits;
+    o.cheat_unlock_tricks = keep.cheat_unlock_tricks;
+    o.cheat_skill_bills = keep.cheat_skill_bills;
+    o.cheat_unlock_rts = keep.cheat_unlock_rts;
+    o.cheat_free_shop = keep.cheat_free_shop;
+    o.cheat_code_ok = keep.cheat_code_ok;
     Changed();
 }
 
@@ -1120,7 +1172,7 @@ bool g_music_tab = false;
 
 // the panel's pages, one plate each in a line, the open one red
 void DrawTitle() {
-    constexpr int kShown = kCreditsPage + 1;  // GRAPHICS to CREDITS; the cheats do nothing in this game
+    constexpr int kShown = kCheatsPage + 1;  // 0.2.9: GRAPHICS to CHEATS
     float x = 117;
     {  // the white pill behind all the tabs
         float total = 0;
@@ -1250,7 +1302,9 @@ void PasswordKey(char key) {
     if (g_pw_input.size() < kPasswordLen) g_pw_input += key;
     if (g_pw_input.size() < kPasswordLen) return;
     if (g_pw_input == kUnlockPassword) {
-        game::Opt().cheat_unlock_all = true;
+        game::Opt().cheat_code_ok = true;
+        if (g_pw_row == kCheatAll) SetAllCheats(true);
+        else if (bool* unlock = UnlockFlag(g_pw_row)) *unlock = true;
         g_pw_ask = false;
         Changed();
     } else {
@@ -1482,6 +1536,7 @@ void rows::Activate(const Row& r) {
         else if (r.id == kThemeExample) host::DownloadThemeExample();
         else if (r.id == kCheckUpdates) host::CheckForUpdates();
         else if (r.id == kReportBug) host::ReportBug();
+        else if (r.id == kJoinTelegram) SDL_OpenURL("https://t.me/PrdnID");
     } else if (r.kind == Kind::Bind && g_capture < 0 && g_pad_capture < 0) {
         g_capture_slot = 0;
         g_capture_armed = false;

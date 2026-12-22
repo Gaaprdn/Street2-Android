@@ -140,3 +140,7 @@ Versi 0.2.18 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NB
 - 2026-12-22 (0.2.8 rilis publik): splash baru, SKIP MOVIES/tombol SKIP dihapus, peringatan Telegram di UNLOCK ALL, rilis otomatis di build.yml.
   BELUM DIBUILD/DIUJI. Perlu: secret RELEASE_TOKEN; build.yml diunggah manual (ekstrak.yml melewati .github); kunci tanda tangan
   harus sama dengan rilis 0.2.7 (belum diverifikasi).
+- 2026-12-22 (0.2.9 rilis publik; BELUM dibuild/diuji): default Native + Full Screen, unlock per kategori di tab CHEATS. Cheat 99999 SP: Skill Bills = [[0x327DA8]] (TERUKUR 0x2E790, 0x37D92), belum diuji di HP. Flag bawaan game yang belum dipakai: 0x340FCE (RTS unlocked, fungsi cheat 0x97210), 0x340FCF (SP dianggap 1.000.000).
+
+- 2026-12-22 (0.3.0; BELUM dibuild/diuji): SEMUA CHEAT, kode disimpan (cheat_code_ok), saklar game 0x340FCE (RTS) dan
+  0x340FCF (SP 1.000.000). Gamebreaker selalu penuh dan skor lawan 0 BELUM dibuat: alamat meter dan skor belum terukur.

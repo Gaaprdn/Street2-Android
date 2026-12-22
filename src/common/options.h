@@ -38,9 +38,9 @@ struct Options {
     // FPS OVERLAY (settings, GRAPHICS; 0.2.0.devbug18, OFF added in devbug20): 0 FIFA STREET (the picture panel, the old FPS COUNTER),
     // 1 SIMPLE (one line at top centre: *60 - Cpu 70% - Gpu 70% - 47deg, the numbers coloured), 2 OFF (the default, as the old counter was)
     uint32_t fps_overlay = 2;
-    uint32_t aspect_ratio = 133;  // the frame's shape in hundredths (133 is 4:3), 0 the whole screen; common/aspect.h
+    uint32_t aspect_ratio = 0;    // the frame's shape in hundredths (133 is 4:3), 0 the whole screen; common/aspect.h
     // RESOLUTION: one level (kResOriginal ... kResNative), the 3D is drawn at the level's lines (no upscale pass)
-    uint32_t res_level = 3;  // kRes720
+    uint32_t res_level = 6;  // kResNative (0.2.9)
     uint32_t color_style = 0;  // the picture's colour grading, common/menu.cpp's kColorStyleNames: 0 original, 4 realistic, 5 modern, 6 vivid (1 to 3 dropped)
     uint32_t graphics_quality = kQualityFull;  // kQualityLow ... kQualityUltra; the helpers below
     // 0.2.9: GRAPHICS QUALITY = CUSTOM, each effect on its own (the defaults are ORIGINAL's, the game as it draws itself; stepping
@@ -60,7 +60,15 @@ struct Options {
     bool cheat_speedbreaker = false;  // the speedbreaker never runs out
     bool cheat_cash = false;          // the career's cash kept at kCheatCash
     bool cheat_no_police = false;     // no new cops or pursuits
-    bool cheat_unlock_all = false;    // 0.2.17: password-gated: every venue, kit, player and trick unlocked (src/game/unlock_all.cpp)
+    // 0.2.9: password-gated, one switch per category (src/game/unlock_all.cpp)
+    bool cheat_unlock_venues = false;
+    bool cheat_unlock_players = false;
+    bool cheat_unlock_kits = false;
+    bool cheat_unlock_tricks = false;
+    bool cheat_skill_bills = false;  // 0.2.9: Skill Bills Rule the Street dijaga minimal 99999 (password)
+    bool cheat_unlock_rts = false;    // 0.3.0: saklar game 0x340FCE ("RTS unlocked!"), src/game/unlock_all.cpp
+    bool cheat_free_shop = false;     // 0.3.0: saklar game 0x340FCF (SP dibaca 1.000.000)
+    bool cheat_code_ok = false;       // 0.3.0: kode cheat pernah benar; disimpan, tidak ditanya lagi
     bool cheat_no_traffic = false;    // no traffic cars, src/game/game.cpp
     bool cheat_drag_shift = false;    // the gears shift by themselves in drag races, from the next race
     bool gpu_log = false;             // GENERAL > GPU LOG (developer mode only), logs/gpu_diag.log (src/common/gpulog.h)

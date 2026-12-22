@@ -1,4 +1,4 @@
-- Tampilan splash baru
-- Tombol skip movie dihapus
-- Unlock All: kode dibagikan di Telegram (t.me/PrdnID)
-- Perbaikan widescreen, tombol pertandingan, dan overlay FPS
+- Tab Cheat: SEMUA CHEAT menyalakan semuanya sekaligus
+- Kode cukup diisi sekali
+- Cheat baru: buka Rule the Street dan belanja sepuasnya (SP 1.000.000)
+- Cheat 99999 Skill Bills (SP) untuk Rule the Street
