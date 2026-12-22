@@ -1,4 +1,1 @@
-- Tombol turbo dibuang: dorong analog penuh untuk sprint
-- Geser tombol Y ke 4 arah untuk skill, bisa ditahan
-- Geser ke atas untuk juggling
-- Tab Cheat dirapikan
+- Perbaikan sementara untuk game tertutup sendiri di pertandingan

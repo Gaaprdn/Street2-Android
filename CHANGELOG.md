@@ -1,9 +1,15 @@
+## 0.3.2 (build ulang)
+
+- `fc_diag.log` dipisah dari sesi sebelumnya (`fc_diag_sebelumnya.log`); keduanya ikut terkirim di laporan bug.
+- Log khusus crash 0xAB3B4 (`logs/fc_diag.log`, fc2): pemakaian dicatat saat berubah, riwayat objek ditulis saat nilainya kosong. Belum diuji di HP.
+
 ## 0.3.2
 
 - Tombol turbo di pertandingan dibuang.
 - Analog kiri didorong penuh = sprint otomatis.
 - Geser Y ke atas = L + Y (juggling), bisa ditahan.
 - Tombol Y bisa digeser 4 arah untuk skill (kombo dari port FIFA Street pertama, belum dicek di FIFA Street 2).
+- Pengaman crash di pertandingan (0xAB3B4) dan log khusus `fc_diag.log`. Belum diuji di HP.
 
 ## 0.3.1
 

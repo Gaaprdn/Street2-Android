@@ -15,3 +15,37 @@ call = "PossMoveA"
 [[hook]]
 at = 0x00037DBB
 call = "UnlockCheck"
+
+# fc_diag: pelacak [obj+0x624] (src/game/fc_diag.cpp)
+[[hook]]
+at = 0x000AA83B
+call = "FcCtor"
+
+[[hook]]
+at = 0x00069114
+call = "FcSetA"
+
+[[hook]]
+at = 0x00081438
+call = "FcSetB"
+
+[[hook]]
+at = 0x0008146D
+call = "FcSetC"
+
+[[hook]]
+at = 0x000F28D7
+call = "FcSetD"
+
+[[hook]]
+at = 0x00069041
+call = "FcClearA"
+
+[[hook]]
+at = 0x0008FC4B
+call = "FcClearB"
+
+[[hook]]
+at = 0x000AB370
+call = "FcUse"
+

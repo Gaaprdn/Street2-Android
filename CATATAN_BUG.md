@@ -4,6 +4,10 @@
 Versi 0.2.18 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
 
 ## Riwayat
+- 2026-12-22 (0.3.2 fc3; BELUM dibuild/diuji di HP): fc_diag menyimpan 2 file (berjalan dan sebelumnya). Perlu rekompilasi.
+- 2026-12-22 (0.3.2 fc2, versi tetap atas permintaan pengguna; BELUM dibuild/diuji di HP): 2 laporan bug 0.3.2 (24117RN76O dan SM-N975F) TERUKUR crash yang sama:
+  SIGABRT di 0xAB3B4, in_match=1, this=862DA880. fc1 belum ada di repo yang diunggah. fc_diag diubah: `pakai` hanya saat nilai berubah,
+  riwayat objek ditulis saat v624=0, tambah id thread. Perlu rekompilasi penuh.
 - 2026-12-18 (tahap 1 dan 2, 0.1.0):
   Terukur (default.xbe yang diunggah): FIFA STREET 2, EA-133, NA, title 0x45410085, SHA-1 9c59ced6a2e361ba7130bb0dbfdb9106026574d5,
   3.293.184 byte, base 0x10000, XDK 5849 untuk XAPILIB/XGRAPHC/DSOUND/XBOXKRNL/D3D8/LIBCMT, entry 0x24D8B8 (kunci retail).
@@ -149,3 +153,10 @@ Versi 0.2.18 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NB
 
 - 2026-12-22 (0.3.2; BELUM dibuild/diuji): kFifaGestures = true, LT disembunyikan di match. DUGAAN: RT = turbo dan kombo geser
   Y (LT+atas, bawah, White+Y, LT+RT+Y) sama di FIFA Street 2. Tanpa tombol turbo, LT saja tidak bisa dikirim dari sentuh.
+
+- 2026-12-22 (0.3.2 fc1, versi tidak dinaikkan atas permintaan pengguna; BELUM dibuild/diuji di HP): crash SIGABRT "indirect call to unknown code at 000AB3B4" (5 laporan 0.3.2:
+  Xiaomi 24117RN76O dan SM-N975F). TERUKUR: ecx=0xA0 setelah `add ecx,0xA0`, jadi [this+0x624] = 0. 0xDEADDEAD di bagian trap
+  hanyalah pengisi NoteTrap untuk alamat yang tidak bisa dibaca, BUKAN bukti use-after-free. Diubah: `x86_icall` di
+  `sdk/runtime/cpu/dispatch.cpp` melewati panggilan itu (dari proyek lama 0.2.7) dan menulis `guard:` ke crash.log (maks 20).
+  Akar masalah BELUM ditemukan. Hook GuardObj624A/B proyek lama TIDAK dibawa.
+  Ditambah: `src/game/fc_diag.cpp`, 8 hook di `tools/game_hooks.toml`, `ROADMAP_FC.md`.

@@ -71,8 +71,18 @@ uint32_t KernelThunkAddress(uint32_t ordinal) { return kKernelThunkBase + ordina
 
 }  // namespace dispatch
 
+namespace crashlog { void Line(const char* fmt, ...); }  // native/crashlog.cpp
+
 void x86_icall(X86Context& ctx, uint8_t* base, uint32_t target) {
     ctx.last_icall = target;
+    // sub_000AB370: [this+0x624] can be NULL, so call [vtbl+0x14] at 0xAB3B1 jumps to 0.
+    // No arguments are pushed and the result is unused: just drop the return address.
+    if (target == 0 && kernel::R32(ctx.esp) == 0x000AB3B4u) {
+        static std::atomic<int> notes{0};
+        if (notes.fetch_add(1) < 20) crashlog::Line("guard: panggilan 0xAB3B1 dilewati (this=%08X)", ctx.esi);
+        ctx.esp += 4;
+        return;
+    }
     if (target >= g_lo && target < g_hi && g_continuation[target - g_lo]) throw X86Resume{target, ctx.esp};
     if (X86Func* f = dispatch::Find(target)) {
         f(ctx, base);
