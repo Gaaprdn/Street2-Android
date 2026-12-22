@@ -365,7 +365,7 @@ void Changed() {
 enum RowId { kRenderResolution, kMaxFps, kVsync, kFpsOverlay, kAudioOutput, kLanguage,
              kTouchOpacity, kTouchSize, kTouchEdit, kCheckUpdates, kReportBug, kAspectRatio,
              kStickMode, kMatchLook, kSceneButtons, kControlTheme, kThemeUploadAttack, kThemeUploadDefend, kThemeUploadDpad, kThemeExample,
-             kCheatNos, kCheatSpeedbreaker, kCheatCash, kCheatNoPolice, kUnlockVenues, kUnlockPlayers, kUnlockKits, kUnlockTricks, kJoinTelegram, kCheatSkillBills, kCheatAll, kUnlockRts, kFreeShop,
+             kCheatNos, kCheatSpeedbreaker, kCheatCash, kCheatNoPolice, kUnlockVenues, kUnlockPlayers, kUnlockKits, kUnlockTricks, kJoinTelegram, kCheatSkillBills, kCheatOpen, kCheatNote, kUnlockRts, kFreeShop,
              kHudLog, kGpuLog, kPerfLog, kHudSkip, kCheatDragShift, kCheatNoTraffic,
              kGraphicsQuality, kColorStyle,
              kGfxBloom, kGfxShadows, kGfxReflections, kGfxWaterDrops, kGfxTexDetail, kGfxAniso, kGfxFxaa, kGfxEffectDetail, kGfxTexColor,
@@ -503,7 +503,8 @@ constexpr Row kGeneralDevRows[] = {
 // the panel's alone: the game's options menu (src/game/options_menu.cpp) shows no section of it
 constexpr Row kCheatRows[] = {
     {Kind::Heading, -1, "CHEATS"},
-    {Kind::Value, kCheatAll, "SEMUA CHEAT"},
+    {Kind::Link, kCheatOpen, "BUKA CHEAT"},
+    {Kind::Heading, kCheatNote, "Kode Hanya Tersedia Di Telegram (Gabung)"},
     {Kind::Value, kUnlockRts, "UNLOCK RULE THE STREET"},
     {Kind::Value, kUnlockVenues, "UNLOCK VENUES"},
     {Kind::Value, kUnlockPlayers, "UNLOCK PLAYERS"},
@@ -511,8 +512,6 @@ constexpr Row kCheatRows[] = {
     {Kind::Value, kUnlockTricks, "UNLOCK TRICKS"},
     {Kind::Value, kCheatSkillBills, "99999 SKILL BILLS (SP)"},  // Rule the Street
     {Kind::Value, kFreeShop, "BELANJA SEPUASNYA (SP 1.000.000)"},
-    {Kind::Heading, -1, "Kode hanya dibagikan di telegram gabung untuk tahu"},
-    {Kind::Link, kJoinTelegram, "GABUNG TELEGRAM"},
 };
 
 // the credits' names, an info row's id; as they are, untranslated
@@ -800,6 +799,13 @@ void AskPassword() {
 
 int g_pw_row = -1;          // saklar yang menunggu password
 
+// baris BUKA CHEAT: minta kode sekali, sesudahnya tidak melakukan apa-apa
+void OpenCheats() {
+    if (game::Opt().cheat_code_ok) return;
+    g_pw_row = -1;
+    AskPassword();
+}
+
 bool* UnlockFlag(int id) {
     game::Options& o = game::Opt();
     switch (id) {
@@ -814,28 +820,10 @@ bool* UnlockFlag(int id) {
     }
 }
 
-// SEMUA CHEAT: setiap saklar yang dikenal UnlockFlag
-constexpr int kCodeCheats[] = {kUnlockRts, kUnlockVenues, kUnlockPlayers, kUnlockKits, kUnlockTricks, kCheatSkillBills, kFreeShop};
-bool AllCheatsOn() {
-    for (int id : kCodeCheats)
-        if (!*UnlockFlag(id)) return false;
-    return true;
-}
-void SetAllCheats(bool on) {
-    for (int id : kCodeCheats) *UnlockFlag(id) = on;
-}
-
 // steps the value first when step is not zero
 std::string RowText(int id, int step, Settings& s = Get()) {
     char text[64] = "";
-    if (id == kCheatAll) {
-        if (step && (AllCheatsOn() || game::Opt().cheat_code_ok)) SetAllCheats(!AllCheatsOn());
-        else if (step) {
-            g_pw_row = id;
-            AskPassword();
-        }
-        std::snprintf(text, sizeof(text), "%s", OnOff(AllCheatsOn()));
-    } else if (bool* unlock = UnlockFlag(id)) {
+    if (bool* unlock = UnlockFlag(id)) {
         if (step && (*unlock || game::Opt().cheat_code_ok)) *unlock = !*unlock;
         else if (step) {
             g_pw_row = id;
@@ -1027,9 +1015,32 @@ void ValueRow(const Row& r) {
 }
 
 // a small button at the row's right end, with no label or plate across the row: it opens the touch layout's editor
+constexpr char kTelegramUrl[] = "https://t.me/PrdnID";
+
+void TelegramNote() {
+    constexpr const char* kBefore = "Kode Hanya Tersedia Di Telegram (";
+    constexpr const char* kLink = "Gabung";
+    const float h = ImGui::GetFrameHeight();
+    const float x = ImGui::GetCursorPosX() + ImGui::GetStyle().ItemInnerSpacing.x, y = ImGui::GetCursorPosY();
+    ImGui::SetCursorPos(ImVec2(x, y));
+    const ImVec2 p = ImGui::GetCursorScreenPos();
+    const float ty = p.y + h * 0.5f - ImGui::GetFontSize() * 0.49f;
+    const float before = ImGui::CalcTextSize(kBefore).x, link = ImGui::CalcTextSize(kLink).x;
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    dl->AddText(ImVec2(p.x, ty), kHeadRed, kBefore);
+    constexpr ImU32 kLinkBlue = IM_COL32(90, 170, 255, 255);
+    dl->AddText(ImVec2(p.x + before, ty), kLinkBlue, kLink);
+    dl->AddLine(ImVec2(p.x + before, ty + ImGui::GetFontSize()), ImVec2(p.x + before + link, ty + ImGui::GetFontSize()), kLinkBlue, 2.0f);
+    dl->AddText(ImVec2(p.x + before + link, ty), kHeadRed, ")");
+    ImGui::SetCursorPos(ImVec2(x + before, y));
+    if (ImGui::InvisibleButton("##telegram", ImVec2(link, h))) SDL_OpenURL(kTelegramUrl);
+    ImGui::SetCursorPos(ImVec2(x, y));
+    ImGui::Dummy(ImVec2(before + link, h));
+}
+
 void LinkRow(const Row& r) {
     // 0.2.6: check update and report bug are rows like the others (dark bar, label left, button right)
-    const bool labelled = r.id == kCheckUpdates || r.id == kReportBug;
+    const bool labelled = r.id == kCheckUpdates || r.id == kReportBug || r.id == kCheatOpen;
     float row_w = ImGui::GetContentRegionAvail().x, row_h = ImGui::GetFrameHeight();
     float x = ImGui::GetCursorPosX(), y = ImGui::GetCursorPosY();
     if (labelled) {
@@ -1040,7 +1051,8 @@ void LinkRow(const Row& r) {
         x = box.row_x;
         y = box.row_y;
     }
-    const std::string text = Ui(r.id == kCheckUpdates ? "Check now" : r.id == kReportBug ? "Send" : "Edit Layout", false);
+    const std::string text = r.id == kCheatOpen ? std::string(game::Opt().cheat_code_ok ? "Terbuka" : "Masukkan Kode")
+                             : Ui(r.id == kCheckUpdates ? "Check now" : r.id == kReportBug ? "Send" : "Edit Layout", false);
     const float w = ImGui::CalcTextSize(text.c_str()).x + ImGui::GetFontSize() * 1.6f;
     ImGui::PushID(r.label);
     ImGui::SetCursorPos(ImVec2(x + std::max(row_w - w, 0.0f), y));
@@ -1050,6 +1062,7 @@ void LinkRow(const Row& r) {
     ImGui::PopID();
     ImGui::SetCursorPos(ImVec2(x, y));
     ImGui::Dummy(ImVec2(row_w, row_h));
+    if (open && r.id == kCheatOpen) OpenCheats();
     if (open && r.id == kTouchEdit) touch::EditLayout();
     if (open && r.id == kThemeUploadAttack) host::PickThemeAttack();
     if (open && r.id == kThemeUploadDefend) host::PickThemeDefend();
@@ -1152,7 +1165,8 @@ void DrawRows(int page) {
     for (size_t i = 0; i < count; i++) {
         const Row& r = list[i];
         if (r.kind == Kind::Heading) {
-            if (i) Section(r.label);  // 0.6.48: the first heading is the tab's own, left out as in the picture
+            if (r.id == kCheatNote) TelegramNote();
+            else if (i) Section(r.label);  // 0.6.48: the first heading is the tab's own, left out as in the picture
         }
         else if (r.kind == Kind::Value) ValueRow(r);
         else if (r.kind == Kind::Link) LinkRow(r);
@@ -1256,7 +1270,7 @@ void DrawFooter() {
     {
         // the version in a dark red chip, after the credit
         const float cx0 = 114 + TextWidth("Port by PrdnID", kCreditText) / g_art_s + 22;
-        const char* vt = "v" APP_VERSION_FULL " (" APP_VERSION_STAGE ")";  // 2026-12-18: "v0.1.0 (Beta)"
+        const char* vt = "v" APP_VERSION_FULL;
         float vs = kVersionText;
         const float vw = TextWidth(vt, vs) / g_art_s, chip_w = std::max(117.0f, vw + 34);
         ImGui::GetWindowDrawList()->AddRectFilled(At(cx0, 556), At(cx0 + chip_w, 600), IM_COL32(82, 36, 44, 255), 22 * g_art_s);
@@ -1303,8 +1317,7 @@ void PasswordKey(char key) {
     if (g_pw_input.size() < kPasswordLen) return;
     if (g_pw_input == kUnlockPassword) {
         game::Opt().cheat_code_ok = true;
-        if (g_pw_row == kCheatAll) SetAllCheats(true);
-        else if (bool* unlock = UnlockFlag(g_pw_row)) *unlock = true;
+        if (bool* unlock = UnlockFlag(g_pw_row)) *unlock = true;
         g_pw_ask = false;
         Changed();
     } else {
@@ -1333,9 +1346,9 @@ void DrawPassword(float u) {
         ImGui::TextUnformatted(dots.c_str());
         // 0.2.8 (permintaan pengguna): kode hanya dibagikan di Telegram
         ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + wide);
-        ImGui::TextUnformatted("Kode hanya dibagikan di telegram gabung untuk tahu");
+        ImGui::TextUnformatted("Kode Hanya Tersedia Di Telegram");
         ImGui::PopTextWrapPos();
-        if (ImGui::Button("GABUNG TELEGRAM", ImVec2(wide, key.y))) SDL_OpenURL("https://t.me/PrdnID");
+        if (ImGui::Button("GABUNG", ImVec2(wide, key.y))) SDL_OpenURL(kTelegramUrl);
         for (int i = 0; i < 12; i++) {
             // 1..9, lalu hapus, 0, batal
             const char digit = i < 9 ? char('1' + i) : i == 10 ? '0' : 0;
@@ -1536,7 +1549,7 @@ void rows::Activate(const Row& r) {
         else if (r.id == kThemeExample) host::DownloadThemeExample();
         else if (r.id == kCheckUpdates) host::CheckForUpdates();
         else if (r.id == kReportBug) host::ReportBug();
-        else if (r.id == kJoinTelegram) SDL_OpenURL("https://t.me/PrdnID");
+        else if (r.id == kCheatOpen) OpenCheats();
     } else if (r.kind == Kind::Bind && g_capture < 0 && g_pad_capture < 0) {
         g_capture_slot = 0;
         g_capture_armed = false;

@@ -144,3 +144,5 @@ Versi 0.2.18 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NB
 
 - 2026-12-22 (0.3.0; BELUM dibuild/diuji): SEMUA CHEAT, kode disimpan (cheat_code_ok), saklar game 0x340FCE (RTS) dan
   0x340FCF (SP 1.000.000). Gamebreaker selalu penuh dan skor lawan 0 BELUM dibuat: alamat meter dan skor belum terukur.
+
+- 2026-12-22 (0.3.1; BELUM dibuild/diuji): susunan tab CHEATS diubah atas permintaan pengguna (screenshot 0.3.0 di HP).

@@ -1,4 +1,3 @@
-- Tab Cheat: SEMUA CHEAT menyalakan semuanya sekaligus
-- Kode cukup diisi sekali
-- Cheat baru: buka Rule the Street dan belanja sepuasnya (SP 1.000.000)
-- Cheat 99999 Skill Bills (SP) untuk Rule the Street
+- Tab Cheat dirapikan: masukkan kode sekali di BUKA CHEAT
+- Buka Rule the Street, tempat, pemain, seragam, dan trik
+- 99999 SP dan belanja sepuasnya

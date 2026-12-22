@@ -1,3 +1,9 @@
+## 0.3.1
+
+- CHEATS: baris BUKA CHEAT di atas untuk memasukkan kode; SEMUA CHEAT dan tombol Edit Layout di halaman ini dibuang.
+- Tulisan merah: "Kode Hanya Tersedia Di Telegram (Gabung)", "Gabung" membuka t.me/PrdnID.
+- Label Beta di panel dibuang.
+
 ## 0.3.0 (Beta)
 
 - CHEATS > SEMUA CHEAT: menyalakan atau mematikan semua cheat sekaligus.
