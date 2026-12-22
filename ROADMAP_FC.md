@@ -17,6 +17,6 @@ BELUM DIKETAHUI: kenapa 0. Pengaman di `dispatch.cpp` hanya melewati panggilan.
       d. diisi bukan nol, tidak dihapus, tetapi terbaca 0: ditimpa tulisan lain; pasang pemantau nilai per frame.
 - [ ] Tahap 4: bandingkan dengan HP yang sehat. Bila urutannya beda, periksa thread/pewaktuan di runtime, lalu hook port
       (unlock/poss) satu per satu.
-- [ ] Tahap 5: perbaiki akarnya.
+- [~] Tahap 5: perbaiki akarnya. 0.3.3: muat langsung (hook 0xF24A2), belum diuji di HP.
       Selesai bila: beberapa pertandingan tanpa baris `guard:` di crash.log pada HP yang tadinya crash.
 - [ ] Tahap 6: cabut hook fc_diag dan, bila terbukti aman, pengaman di `dispatch.cpp`.

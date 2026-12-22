@@ -4,6 +4,12 @@
 Versi 0.2.18 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
 
 ## Riwayat
+- 2026-12-22 (0.3.3; BELUM dibuild/diuji di HP): TECNO LJ7, pengaman 0xAB3B4 jalan tetapi layar hitam lalu SIGSEGV
+  (fault 0x100000464, 2 laporan). TERUKUR: fc_diag, 0xF2490 mengembalikan 0 (jalur antrean) dan isian 0xF28D7 tidak datang
+  sebelum dipakai; pertandingan pertama di sesi yang sama terisi. DUGAAN: objek itu lapangan (layar hitam hanya lapangan
+  yang hilang) dan SIGSEGV akibat objek kosong yang sama. Diubah: hook 0xF24A2 mematikan byte [mgr+0x21849] sehingga muat
+  selalu langsung. BELUM DIKETAHUI: kenapa antrean latar belakang (0xEA950) tidak selesai. Risiko: layar muat bisa diam
+  sebentar. Cek: fc_diag.log `isi-8146D` harus baru != 0; crash.log tanpa `guard:`.
 - 2026-12-22 (0.3.2 fc3; BELUM dibuild/diuji di HP): fc_diag menyimpan 2 file (berjalan dan sebelumnya). Perlu rekompilasi.
 - 2026-12-22 (0.3.2 fc2, versi tetap atas permintaan pengguna; BELUM dibuild/diuji di HP): 2 laporan bug 0.3.2 (24117RN76O dan SM-N975F) TERUKUR crash yang sama:
   SIGABRT di 0xAB3B4, in_match=1, this=862DA880. fc1 belum ada di repo yang diunggah. fc_diag diubah: `pakai` hanya saat nilai berubah,

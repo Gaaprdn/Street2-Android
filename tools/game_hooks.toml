@@ -49,3 +49,8 @@ call = "FcClearB"
 at = 0x000AB370
 call = "FcUse"
 
+
+# 0.3.3: pemuatan aset pertandingan selalu langsung (src/game/load_sync.cpp)
+[[hook]]
+at = 0x000F24A2
+call = "LoadSync"

@@ -1,3 +1,8 @@
+## 0.3.3 (belum dirilis, belum diuji di HP)
+
+- Perbaikan layar hitam lalu force close di pertandingan: aset pertandingan dimuat langsung, tidak lagi di latar belakang
+  (hook 0xF24A2, `src/game/load_sync.cpp`). Perlu rekompilasi penuh.
+
 ## 0.3.2 (build ulang)
 
 - `fc_diag.log` dipisah dari sesi sebelumnya (`fc_diag_sebelumnya.log`); keduanya ikut terkirim di laporan bug.
