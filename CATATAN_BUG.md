@@ -1,7 +1,7 @@
 # Catatan bug dan riwayat (FIFA Street 2)
 
 ## Status
-Versi 0.2.10 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
+Versi 0.2.12 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
 
 ## Riwayat
 - 2026-12-18 (tahap 1 dan 2, 0.1.0):
@@ -101,3 +101,8 @@ Versi 0.2.10 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NB
   (djdat/djhdr per bahasa bo/en/fr/ge/it/rr/sp, pcpadat/pcpahdr, loadloop, tuna); arti sebutan bahasa "bo" dan "rr" BELUM DIKETAHUI.
   Perubahan kode: native/game_files.cpp HasGameData() hanya menerima folder DATA (AUDIO dibuang, tidak ada di root); game_info.cpp dan CLAUDE.md disesuaikan.
   Belum diverifikasi: APK belum dipasang di HP, jadi deteksi folder di HP belum teruji; lima simbol DirectSoundStream bernilai 0 masih terbuka (lihat catatan tahap 3).
+
+- 2026-12-22 (0.2.11, overlay FPS SIMPLE/STREET dari gambar baru; BELUM dibuild/diuji di HP): lihat CHANGELOG.md. DUGAAN: bar di y = 0 bisa
+  menutupi sebagian HUD tengah atas game; ukuran diatur lewat faktor `k` di `DrawSimpleOverlay`/`DrawStreetOverlay`.
+
+- 2026-12-22 (0.2.12, ikon aplikasi baru; BELUM dibuild/diuji di HP): lihat CHANGELOG.md.

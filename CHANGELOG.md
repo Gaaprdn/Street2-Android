@@ -1,3 +1,17 @@
+## 0.2.12 (Beta, belum dirilis)
+
+Permintaan pengguna: ikon aplikasi diganti dengan gambar baru (pemain bergaya neon). Belum dibuild dan belum diuji di HP.
+- `tools/app_icon.py` (sumber `tools/ref/app_icon.jpg`): ikon adaptif dan ikon mipmap 48-192.
+
+## 0.2.11 (Beta, belum dirilis)
+
+Permintaan pengguna: gaya overlay FPS diganti mengikuti dua gambar baru (SIMPLE dan STREET), tampil di tengah atas, mepet ke atas.
+Belum dibuild dan belum diuji di HP.
+- SIMPLE: bar gelap membulat, kotak PRDN TEAM, FPS RES TEMP GPU CPU dengan angka berwarna.
+- STREET (dulu bernama STREET2): pelat grafiti dengan PRDN TEAM dan label dari gambar, angka bercahaya digambar kode.
+- Posisi: tengah atas, tepi atas bar tepat di y = 0; tinggi 10% layar. Nama HP dan "Prdn." tidak ditampilkan lagi.
+- Aset `perf_st_name`, `perf_st_brand`, `perf_sm_brand` dihapus; baru: `perf_sm_badge`.
+
 ## 0.2.10 (Beta, belum dirilis)
 
 Permintaan pengguna: overlay FPS dua versi yang tampilannya 100% mirip dua gambar referensi (kolom FPS, RES, SUHU, GPU, CPU dan judul

@@ -1138,8 +1138,8 @@ Art g_art[] = {{"a", 1.0f},     {"b", 1.0f},     {"x", 1.0f},          {"y", 1.0
                {"cl_dpad", 1.0f},  // 0.2.7: the D-pad picture (a third image, cut by importThemeDpad)
                // 0.1.11: gambar MENU tema WHITE LINE = gambar Xbox Classic pengguna (tools/xbox_classic_art.py): D-pad utuh dan A B X Y di menu/pause
                {"xc_a", 1.0f}, {"xc_b", 1.0f}, {"xc_x", 1.0f}, {"xc_y", 1.0f}, {"xc_dpad", 1.0f},
-               // 0.2.10: overlay FPS, dua versi (tools/perf_panel_art.py): pelat dan judul STREET 2, "Prdn." SIMPLE
-               {"perf_st_plate", 1.0f}, {"perf_st_name", 1.0f}, {"perf_st_brand", 1.0f}, {"perf_sm_brand", 1.0f}};
+               // 0.2.11: overlay FPS (tools/perf_panel_art.py): pelat STREET, kotak PRDN TEAM SIMPLE
+               {"perf_st_plate", 1.0f}, {"perf_sm_badge", 1.0f}};
 
 const Art* FindArt(std::string_view name) {
     for (const Art& a : g_art)

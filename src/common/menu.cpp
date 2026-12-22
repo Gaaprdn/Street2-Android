@@ -141,7 +141,7 @@ constexpr uint32_t kAnisoModes[] = {0, 1, 2, 3, 4};
 const char* const kAnisoNames[] = {"OFF", "4X MAX", "AS GAME", "8X", "16X"};
 constexpr uint32_t kColorStyles[] = {0, 4, 5, 6};  // the numbers 1 to 3 (smooth, film, colorful) were dropped in 0.1.16
 constexpr uint32_t kFpsOverlays[] = {0, 1, 2};
-const char* const kFpsOverlayNames[] = {"STREET2", "SIMPLE", "OFF"};  // 0.2.10: the metal plate, the glass bar, nothing (both after the player's pictures)
+const char* const kFpsOverlayNames[] = {"STREET", "SIMPLE", "OFF"};  // 0.2.11: the metal plate, the dark bar, nothing (both after the player's pictures)
 const char* const kColorStyleNames[] = {"ORIGINAL", "REALISTIC", "MODERN", "VIVID"};
 constexpr uint32_t kAudioOutputs[] = {audio::kOutputAuto, audio::kOutputMono, audio::kOutputStereo,
                                       audio::kOutputSurround};
@@ -1509,11 +1509,9 @@ void ToggleMenu() {
     if (open) input::ReleaseCursor();
 }
 
-// 0.2.10 (the player's request): the FPS overlay in two looks, both made after the player's two reference pictures
-// (tools/ref/perf_simple.jpg and perf_street.jpg, 1344x756; the art and the faces come from tools/perf_panel_art.py). Every place
-// below is in those pictures' pixels and one factor (PerfSpace::k) brings them to the screen, so the look is the picture's.
-// The words of STREET 2 (FPS RES SUHU GPU CPU), its metal plate and its graffiti are the picture's own pixels; the numbers, the
-// labels of SIMPLE and the phone's name are text: Inter (numbers, labels) and Poppins (the name), the nearest faces to the picture's.
+// 0.2.11 (the player's request): the FPS overlay in two looks, SIMPLE and STREET, after the player's two reference pictures
+// (tools/ref/perf_simple.jpg and perf_street.jpg, 1344x756; the art comes from tools/perf_panel_art.py). Every place below is in
+// those pictures' pixels and one factor (PerfSpace::k) brings them to the screen. Both sit top centre, touching the screen's top.
 namespace {
 
 struct PerfSpace {
@@ -1602,121 +1600,59 @@ PerfTexts MakePerfTexts(double fps, float cpu, float gpu, float bat) {
     return t;
 }
 
-constexpr const char* kPerfLabels[5] = {"FPS", "RES", "SUHU", "GPU", "CPU"};
+// both pictures' columns, by their middles
+constexpr float kPerfMid[5] = {373.0f, 571.0f, 778.0f, 983.0f, 1191.0f};
 
-// SIMPLE (picture 1): a dark glass bar, the grey labels over coloured numbers, and over it the phone's name with "Prdn."
+// SIMPLE: a dark rounded bar with the PRDN TEAM box, grey labels over coloured numbers, thin dividers
 void DrawSimpleOverlay(double fps, float cpu, float gpu, float bat) {
     ImFont* value = ui::PerfFont(0);
-    ImFont* label = ui::PerfFont(2);
-    ImFont* name_font = ui::PerfFont(3);
-    if (!value || !label || !name_font) return;  // before the atlas is built
+    ImFont* label = ui::PerfFont(0);
+    if (!value || !label) return;  // before the atlas is built
     ImDrawList* dl = ImGui::GetForegroundDrawList();
     const ImVec2 screen = ImGui::GetIO().DisplaySize;
-    const float k = screen.y * 0.09f / 125.0f;  // the bar (125 rows of the picture) is 9% of the screen's height
-    const PerfSpace S{ImVec2(screen.x * 0.5f - 672.0f * k, screen.y * 0.008f - 243.0f * k), k};  // the name's top row at the screen's top
+    const float k = screen.y * 0.1f / 186.0f;  // the bar (186 rows of the picture) is 10% of the screen's height
+    const PerfSpace S{ImVec2(screen.x * 0.5f - 671.5f * k, -285.0f * k), k};  // the bar's top edge on the screen's top
     const PerfTexts texts = MakePerfTexts(fps, cpu, gpu, bat);
 
-    // the bar: x 205..1138, y 311..436; a thin light edge; four thin dividers
-    dl->AddRectFilled(S.P(205, 311), S.P(1138, 436), IM_COL32(32, 44, 54, 212), 26.0f * k);
-    dl->AddRect(S.P(205, 311), S.P(1138, 436), IM_COL32(112, 124, 134, 235), 26.0f * k, 0, std::max(1.0f, 2.2f * k));
-    for (const float x : {393.0f, 579.0f, 764.0f, 950.0f}) dl->AddRectFilled(S.P(x - 1, 338), S.P(x + 1, 407), IM_COL32(255, 255, 255, 58));
+    dl->AddRectFilled(S.P(27, 285), S.P(1316, 471), IM_COL32(37, 39, 45, 235), 46.0f * k);
+    dl->AddRect(S.P(27, 285), S.P(1316, 471), IM_COL32(94, 97, 105, 255), 46.0f * k, 0, std::max(1.0f, 4.0f * k));
+    for (const float x : {470.0f, 672.0f, 882.0f, 1085.0f}) dl->AddRectFilled(S.P(x - 1.5f, 331), S.P(x + 1.5f, 425), IM_COL32(92, 95, 103, 255));
+    touch::DrawArtImage(dl, "perf_sm_badge", S.P(44, 304), S.P(275, 453));
 
-    // the five columns: label (Inter Medium, grey) and number (Inter Bold, its own colour)
-    constexpr float kLeft[5] = {242.5f, 431.5f, 617.5f, 802.5f, 988.5f};
-    constexpr ImU32 kColour[5] = {IM_COL32(84, 222, 230, 255), IM_COL32(200, 128, 250, 255), IM_COL32(244, 146, 84, 255),
-                                  IM_COL32(96, 152, 248, 255), IM_COL32(255, 255, 255, 255)};
+    constexpr const char* kLabel[5] = {"FPS", "RES", "TEMP", "GPU", "CPU"};
+    constexpr ImU32 kColour[5] = {IM_COL32(110, 214, 220, 255), IM_COL32(214, 176, 252, 255), IM_COL32(255, 135, 100, 255),
+                                  IM_COL32(146, 194, 253, 255), IM_COL32(255, 214, 90, 255)};
     for (int i = 0; i < 5; i++) {
-        PerfText(dl, label, 20.5f * k, S.P(kLeft[i], 358.0f), IM_COL32(180, 194, 206, 255), kPerfLabels[i], 0.0f);
-        PerfGlowText(dl, value, 34.0f * k, S.P(kLeft[i] + 1.0f, 401.5f), kColour[i], texts.Column(i), 0.0f, 2.6f * k);
+        const char* v = texts.Column(i);
+        PerfText(dl, label, 34.0f * k, S.P(kPerfMid[i] - PerfWidth(label, 34.0f, kLabel[i], 0.0f) * 0.5f, 356.0f),
+                 IM_COL32(172, 174, 180, 255), kLabel[i], 0.0f);
+        PerfText(dl, value, 72.0f * k, S.P(kPerfMid[i] - PerfWidth(value, 72.0f, v, -1.0f) * 0.5f, 423.0f), kColour[i], v, -1.0f * k);
     }
-
-    // the head: name | Prdn., centred on the bar (name 38 px Poppins Medium)
-    const char* name = host::DeviceName();
-    const float ns = 38.0f, track = -0.8f;
-    const float name_w = PerfWidth(name_font, ns * k, name, track * k) / k;
-    float x = 672.0f - (name_w + 28.0f + 2.0f + 28.0f + 118.0f) * 0.5f;
-    const ImVec2 shade(1.6f * k, 1.6f * k);
-    PerfText(dl, name_font, ns * k, ImVec2(S.P(x, 288).x + shade.x, S.P(x, 288).y + shade.y), IM_COL32(0, 0, 0, 150), name, track * k);
-    PerfText(dl, name_font, ns * k, S.P(x, 288), IM_COL32_WHITE, name, track * k);
-    x += name_w + 28.0f;
-    dl->AddRectFilled(S.P(x, 253), S.P(x + 2, 294), IM_COL32(255, 255, 255, 150));
-    x += 2.0f + 28.0f;
-    const ImVec2 b0 = S.P(x - 6, 242), b1 = S.P(x + 124, 306);
-    touch::DrawArtPart(dl, "perf_sm_brand", ImVec2(b0.x + shade.x, b0.y + shade.y), ImVec2(b1.x + shade.x, b1.y + shade.y), ImVec2(0, 0),
-                       ImVec2(1, 1), IM_COL32(0, 0, 0, 140));
-    touch::DrawArtImage(dl, "perf_sm_brand", b0, b1);
 }
 
-// STREET 2 (picture 2): the metal plate with its labels (picture), the numbers on it (Inter ExtraBold), and over it the graffiti head
+// STREET: the graffiti metal plate (picture: PRDN TEAM, labels, dividers) with the glowing numbers on it
 void DrawStreetOverlay(double fps, float cpu, float gpu, float bat) {
     ImFont* value = ui::PerfFont(1);
-    ImFont* name_font = ui::PerfFont(4);
-    if (!value || !name_font) return;
+    if (!value) return;
     ImDrawList* dl = ImGui::GetForegroundDrawList();
     const ImVec2 screen = ImGui::GetIO().DisplaySize;
-    const float k = screen.y * 0.09f / 144.0f;  // the plate (144 rows of the picture) is 9% of the screen's height
-    const PerfSpace S{ImVec2(screen.x * 0.5f - 672.0f * k, screen.y * 0.008f - 196.0f * k), k};
+    const float k = screen.y * 0.1f / 184.0f;  // the plate (184 rows of the picture) is 10% of the screen's height
+    const PerfSpace S{ImVec2(screen.x * 0.5f - 671.0f * k, -286.0f * k), k};
     const PerfTexts texts = MakePerfTexts(fps, cpu, gpu, bat);
 
-    if (!touch::DrawArtImage(dl, "perf_st_plate", S.P(200, 304), S.P(1144, 448))) return;
-    constexpr float kLeft[5] = {240.0f, 430.0f, 616.0f, 801.0f, 986.0f};
-    constexpr ImU32 kColour[5] = {IM_COL32(78, 226, 240, 255), IM_COL32(205, 102, 250, 255), IM_COL32(255, 104, 64, 255),
-                                  IM_COL32(88, 146, 252, 255), IM_COL32(255, 222, 140, 255)};
-    for (int i = 0; i < 5; i++)
-        PerfGlowText(dl, value, 43.5f * k, S.P(kLeft[i], 409.5f), kColour[i], texts.Column(i), -2.2f * k, 3.0f * k);
-
-    // the head: the picture's own graffiti for the phone it was drawn for; any other name is set in Poppins Bold with a black edge and the yellow stroke
-    const char* name = host::DeviceName();
-    if (std::strcmp(name, "Google Pixel 7") == 0) {
-        touch::DrawArtImage(dl, "perf_st_name", S.P(454, 196), S.P(720, 308));
-        touch::DrawArtImage(dl, "perf_st_brand", S.P(705, 196), S.P(892, 308));
-        return;
+    if (!touch::DrawArtImage(dl, "perf_st_plate", S.P(27, 286), S.P(1315, 470))) return;
+    constexpr ImU32 kColour[5] = {IM_COL32(56, 232, 244, 255), IM_COL32(252, 66, 178, 255), IM_COL32(255, 84, 34, 255),
+                                  IM_COL32(54, 166, 250, 255), IM_COL32(255, 200, 48, 255)};
+    for (int i = 0; i < 5; i++) {
+        const char* v = texts.Column(i);
+        PerfGlowText(dl, value, 74.0f * k, S.P(kPerfMid[i] - PerfWidth(value, 74.0f, v, -2.0f) * 0.5f, 424.0f), kColour[i], v,
+                     -2.0f * k, 5.0f * k);
     }
-    // every other phone: the name set as a graffiti tag (Comic Relief Bold, each letter a little off the line) on a grey spray patch,
-    // a black edge round white letters, the yellow stroke and drips under it
-    const float ns = 40.0f, track = -1.0f;
-    float name_w = 0;
-    for (const char* p = name; *p;) {
-        char letter[5];
-        p += PerfLetter(p, letter);
-        name_w += name_font->CalcTextSizeA(ns * k, FLT_MAX, 0, letter).x / k + track;
-    }
-    name_w = std::max(name_w - track, 20.0f);
-    const float x = 672.0f - (name_w + 2.0f + 187.0f) * 0.5f;
-    const float base_y = 268.0f;
-    dl->AddRectFilled(S.P(x - 10, base_y - 36), S.P(x + name_w + 10, base_y + 4), IM_COL32(118, 118, 116, 235), 7.0f * k);
-    dl->AddRectFilled(S.P(x - 6, base_y - 34), S.P(x + name_w + 6, base_y - 17), IM_COL32(176, 176, 172, 150), 6.0f * k);
-    int index = 0;
-    for (int pass = 0; pass < 2; pass++) {  // pass 0: the black edge; pass 1: the white letters
-        float lx = x;
-        index = 0;
-        for (const char* p = name; *p; index++) {
-            char letter[5];
-            p += PerfLetter(p, letter);
-            const float dy = std::sin(float(index) * 2.1f) * 1.8f;
-            const ImVec2 at = S.P(lx, base_y + dy);
-            if (pass == 0) {
-                for (int i = 0; i < 12; i++) {
-                    const float a = float(i) * 0.5235988f;
-                    PerfText(dl, name_font, ns * k, ImVec2(at.x + std::cos(a) * 2.6f * k, at.y + std::sin(a) * 2.6f * k), IM_COL32(8, 8, 8, 255), letter, 0.0f);
-                }
-            } else {
-                PerfText(dl, name_font, ns * k, at, IM_COL32_WHITE, letter, 0.0f);
-            }
-            lx += name_font->CalcTextSizeA(ns * k, FLT_MAX, 0, letter).x / k + track;
-        }
-    }
-    const ImU32 yellow = IM_COL32(246, 190, 40, 255);
-    dl->AddRectFilled(S.P(x + 4, 279), S.P(x + name_w * 0.78f, 284), yellow, 2.5f * k);
-    dl->AddRectFilled(S.P(x + name_w * 0.80f, 266), S.P(x + name_w * 0.80f + 4, 296), yellow, 2.0f * k);  // drips
-    dl->AddRectFilled(S.P(x + name_w * 0.90f, 272), S.P(x + name_w * 0.90f + 3, 288), IM_COL32_WHITE, 1.5f * k);
-    dl->AddRectFilled(S.P(x + name_w * 0.30f, 282), S.P(x + name_w * 0.30f + 3, 292), yellow, 1.5f * k);
-    touch::DrawArtImage(dl, "perf_st_brand", S.P(x + name_w + 2.0f, 196), S.P(x + name_w + 2.0f + 187.0f, 308));
 }
 
 }  // namespace
 
-// the overlay, in a match only: STREET2 the metal plate, SIMPLE the glass bar (both with the phone's name and "Prdn." over them), OFF none
+// the overlay, in a match only: STREET the metal plate, SIMPLE the dark bar, OFF none
 void DrawFpsCounter(double fps) {
     const game::Options& o = game::Opt();
     if (o.fps_overlay >= 2 || MenuOpen() || !game::InMatch() || game::MatchPaused()) return;  // 2: OFF

@@ -24,3 +24,8 @@ HAPUS: app/src/main/assets/touch/perf_panel.png
 HAPUS: app/src/main/assets/touch/perf_glyphs.png
 HAPUS: app/src/main/assets/touch/perf_sm_g.png
 HAPUS: tools/fonts/Poppins-Bold.ttf
+
+# 0.2.11: aset overlay FPS lama.
+HAPUS: app/src/main/assets/touch/perf_st_name.png
+HAPUS: app/src/main/assets/touch/perf_st_brand.png
+HAPUS: app/src/main/assets/touch/perf_sm_brand.png
