@@ -1,7 +1,7 @@
 # Catatan bug dan riwayat (FIFA Street 2)
 
 ## Status
-Versi 0.2.17 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
+Versi 0.2.18 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
 
 ## Riwayat
 - 2026-12-18 (tahap 1 dan 2, 0.1.0):
@@ -131,3 +131,8 @@ Versi 0.2.17 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NB
   (disassembly): 0x2E780, 0x2E7F0, 0x2E810, 0x33300, 0x35F65 (elemen 0xC, bendera +8). Password di src/common/menu.cpp
   (kUnlockPassword). DUGAAN: profil yang disimpan game ikut membawa status terbuka, jadi OFF belum tentu mengunci lagi.
   Cara cek: GENERAL > UNLOCK ALL, isi password, buka Select Venue dan pemilihan seragam.
+
+- 2026-12-22 (0.2.18; BELUM dibuild/diuji): laporan pengguna (screenshot Berlin): venue masih LOCKED. Versi terpasang dan status
+  UNLOCK ALL pada screenshot BELUM DIKETAHUI. DUGAAN penyebab: ApplyCheats menolak profil di alamat >= 128 MB (memori contiguous
+  ada di 0x80000000). Diganti mem::IsCommitted; ditambah hook 0x37DBB (TERUKUR: Select Venue 0x1703B6 -> 0x37DA0, byte [eax+8]).
+  Cek: logs/unlock_diag.log (alamat profil, jumlah terkunci, cek_game). File tidak ada = UNLOCK ALL mati atau build lama.

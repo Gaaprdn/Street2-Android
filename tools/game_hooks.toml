@@ -10,3 +10,8 @@
 [[hook]]
 at = 0x00156CD0
 call = "PossMoveA"
+
+# 0.2.18: UNLOCK ALL di pengecekan kunci game (src/game/unlock_all.cpp)
+[[hook]]
+at = 0x00037DBB
+call = "UnlockCheck"

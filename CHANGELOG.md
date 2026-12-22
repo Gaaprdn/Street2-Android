@@ -1,3 +1,8 @@
+## 0.2.18 (Beta, belum dirilis)
+
+- Perbaikan UNLOCK ALL (lapangan masih LOCKED): batas alamat profil yang terlalu sempit dibuang, ditambah hook di pengecekan
+  kunci game (0x37DBB). Log baru `logs/unlock_diag.log`. Perlu rekompilasi penuh.
+
 ## 0.2.17 (Beta, belum dirilis)
 
 - GENERAL > UNLOCK ALL: semua lapangan, seragam, pemain, dan trik terbuka. Menyalakannya perlu password; mematikannya bebas.
