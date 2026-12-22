@@ -1,5 +1,6 @@
 # Build APK dari sumber yang sudah diekstrak di repo (lihat ekstrak.yml).
-# Repository secrets: XBE_KEY, KEYSTORE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
+# Repository secrets: XBE_KEY, KEYSTORE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD, RELEASE_TOKEN
+# RELEASE_TOKEN: fine-grained token GitHub, hanya repo PrdnID/FS2-Android, izin Contents: Read and write
 name: build
 
 on:
@@ -13,6 +14,7 @@ on:
 env:
   XBE_SHA1: 9c59ced6a2e361ba7130bb0dbfdb9106026574d5
   APK_NAME: FifaStreet2.apk
+  RELEASE_REPO: PrdnID/FS2-Android
 
 jobs:
   apk:
@@ -120,8 +122,10 @@ jobs:
           BLACK_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           BLACK_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           BLACK_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          GRADLE_ARGS: -PversionCode=${{ github.run_number }}
+          RUN_NUMBER: ${{ github.run_number }}
         run: |
+          # +200: versionCode harus di atas rilis 0.2.7 (1000000143) supaya APK bisa menimpa
+          $env:GRADLE_ARGS = "-PversionCode=$(200 + [int]$env:RUN_NUMBER) -PgithubRepo=$env:RELEASE_REPO"
           cmd /c "build.bat 2>&1" | Tee-Object -FilePath build.log
           exit $LASTEXITCODE
 
@@ -143,6 +147,23 @@ jobs:
         with:
           name: FifaStreet2-apk
           path: ${{ env.APK_NAME }}
+
+      # versi yang sudah pernah dirilis TIDAK ditimpa: naikkan APP_VERSION untuk rilis baru
+      - name: Rilis ke repo publik
+        if: github.ref_name == github.event.repository.default_branch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          [ -n "$GH_TOKEN" ] || { echo "::error::secret RELEASE_TOKEN belum diisi"; exit 1; }
+          if grep -qE '^#define APP_VERSION_SUFFIX' src/common/version.h; then echo "::warning::build devbug, tidak dirilis"; exit 0; fi
+          V="$(sed -n 's/^#define APP_VERSION "\([0-9.]*\)".*/\1/p' src/common/version.h)"
+          [ -n "$V" ] || { echo "::error::versi tidak terbaca"; exit 1; }
+          if gh release view "v$V" --repo "$RELEASE_REPO" >/dev/null 2>&1; then
+            echo "::warning::rilis v$V sudah ada, dilewati"; exit 0
+          fi
+          cp "$APK_NAME" "FIFAStreet2-$V.apk"
+          gh release create "v$V" "FIFAStreet2-$V.apk" --repo "$RELEASE_REPO" --title "FIFA Street 2 $V" --notes-file ci/release_notes.md --latest
 
       # game.toml berisi [symbols], dipakai di tahap 3
       - uses: actions/upload-artifact@v6
