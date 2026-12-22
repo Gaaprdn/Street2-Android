@@ -1,3 +1,12 @@
+## 0.2.14 (Beta, belum dirilis)
+
+- Build diagnosis skin serang/bertahan: hook 0x15752A merekam objek pemain yang dikendalikan ke `PrdnID/Street2/logs/poss_diag.log`.
+  Belum mengubah skin. Perlu kompilasi ulang penuh (rekompilasi XBE) karena hook baru.
+
+## 0.2.13 (Beta, belum dirilis)
+
+- Overlay FPS (SIMPLE dan STREET) diperkecil dari 10% ke 6,5% tinggi layar supaya tidak menutupi scoreboard (dari screenshot HP 2400x1080).
+
 ## 0.2.12 (Beta, belum dirilis)
 
 Permintaan pengguna: ikon aplikasi diganti dengan gambar baru (pemain bergaya neon). Belum dibuild dan belum diuji di HP.

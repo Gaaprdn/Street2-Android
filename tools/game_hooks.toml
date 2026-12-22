@@ -5,3 +5,8 @@
 #   [[hook]]
 #   at = 0x00000000
 #   call = "NamaFungsiHost"
+
+# 0.2.14: rekam objek pemain yang dikendalikan (mencari status memegang bola), src/game/possession_log.cpp
+[[hook]]
+at = 0x15752A
+call = "PossMoveA"

@@ -1610,7 +1610,7 @@ void DrawSimpleOverlay(double fps, float cpu, float gpu, float bat) {
     if (!value || !label) return;  // before the atlas is built
     ImDrawList* dl = ImGui::GetForegroundDrawList();
     const ImVec2 screen = ImGui::GetIO().DisplaySize;
-    const float k = screen.y * 0.1f / 186.0f;  // the bar (186 rows of the picture) is 10% of the screen's height
+    const float k = screen.y * 0.065f / 186.0f;  // the bar is 6.5% of the screen's height: above and between the score boards
     const PerfSpace S{ImVec2(screen.x * 0.5f - 671.5f * k, -285.0f * k), k};  // the bar's top edge on the screen's top
     const PerfTexts texts = MakePerfTexts(fps, cpu, gpu, bat);
 
@@ -1636,7 +1636,7 @@ void DrawStreetOverlay(double fps, float cpu, float gpu, float bat) {
     if (!value) return;
     ImDrawList* dl = ImGui::GetForegroundDrawList();
     const ImVec2 screen = ImGui::GetIO().DisplaySize;
-    const float k = screen.y * 0.1f / 184.0f;  // the plate (184 rows of the picture) is 10% of the screen's height
+    const float k = screen.y * 0.065f / 184.0f;  // the same size as SIMPLE
     const PerfSpace S{ImVec2(screen.x * 0.5f - 671.0f * k, -286.0f * k), k};
     const PerfTexts texts = MakePerfTexts(fps, cpu, gpu, bat);
 

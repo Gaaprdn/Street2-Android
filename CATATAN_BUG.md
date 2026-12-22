@@ -1,7 +1,7 @@
 # Catatan bug dan riwayat (FIFA Street 2)
 
 ## Status
-Versi 0.2.12 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
+Versi 0.2.14 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
 
 ## Riwayat
 - 2026-12-18 (tahap 1 dan 2, 0.1.0):
@@ -106,3 +106,12 @@ Versi 0.2.12 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NB
   menutupi sebagian HUD tengah atas game; ukuran diatur lewat faktor `k` di `DrawSimpleOverlay`/`DrawStreetOverlay`.
 
 - 2026-12-22 (0.2.12, ikon aplikasi baru; BELUM dibuild/diuji di HP): lihat CHANGELOG.md.
+
+- 2026-12-22 (0.2.13): overlay FPS diperkecil (belum diuji di HP).
+  BELUM DIPERBAIKI: skin bertahan tidak muncul saat tidak memegang bola. TERUKUR dari kode: `PollPossession()` di
+  `src/game/possession_log.cpp` kosong (tahap 9), jadi `SetDefending` tidak pernah dipanggil dan MATCH BUTTONS AUTO selalu menyerang.
+  Perlu alamat penguasaan bola di XBE FIFA Street 2 (jangan pakai alamat NBA).
+
+- 2026-12-22 (0.2.14, penguasaan bola): TERUKUR (disassembly XBE): pemain terkendali = [[obj+0x964]+0x630]; 0x157500 (state gerak) menyimpannya
+  di ebp pada 0x15752A. DUGAAN, belum pasti: +0x374 / +0x37C = pemain lain (lawan/target); +0x7E0 = kontak bola terjadwal, bukan penguasaan.
+  Langkah berikut: dari poss_diag.log (bergantian pegang bola ~10 detik dan bertahan ~10 detik) cari field yang berubah mengikuti bola.
