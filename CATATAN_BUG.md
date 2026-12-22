@@ -1,7 +1,7 @@
 # Catatan bug dan riwayat (FIFA Street 2)
 
 ## Status
-Versi 0.2.14 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
+Versi 0.2.16 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
 
 ## Riwayat
 - 2026-12-18 (tahap 1 dan 2, 0.1.0):
@@ -115,3 +115,14 @@ Versi 0.2.14 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NB
 - 2026-12-22 (0.2.14, penguasaan bola): TERUKUR (disassembly XBE): pemain terkendali = [[obj+0x964]+0x630]; 0x157500 (state gerak) menyimpannya
   di ebp pada 0x15752A. DUGAAN, belum pasti: +0x374 / +0x37C = pemain lain (lawan/target); +0x7E0 = kontak bola terjadwal, bukan penguasaan.
   Langkah berikut: dari poss_diag.log (bergantian pegang bola ~10 detik dan bertahan ~10 detik) cari field yang berubah mengikuti bola.
+
+- 2026-12-22 (0.2.15, skin bertahan; BELUM dibuild/diuji di HP): deteksi dipindah dari project lama (usercontrolstatemovement 0x156CD0).
+  TERUKUR (disassembly XBE 9c59ced6...): bola = [[pemain+0x964]+0x630], pemegang = [bola+0x374], tim = [pemain+0x3cc]; game
+  membandingkan tim pemegang dan pemain di 0x156F55..0x156F61; 0x156CD0 dipanggil dari 0x159E35. KOREKSI catatan 0.2.14: nilai
+  [[pemain+0x964]+0x630] adalah BOLA (bukan pemain), jadi +0x374 adalah pemegang bola dan poss_diag.log merekam objek bola.
+  DUGAAN: kiper pegang bola = state gerak diam >= 800 ms -> menyerang (belum diukur di game ini); tekel panjang bisa berkedip ke
+  menyerang. Jeda dan replay belum dideteksi. Cara cek: MATCH BUTTONS = AUTO; HUD LOG menulis `possession: DEFENSE/ATTACK`.
+
+- 2026-12-22 (0.2.16): pengaturan MATCH BUTTONS dibuang dari kode (g_role_mode, MatchRoleName, StepMatchRole, RoleAuto,
+  terjemahannya); peran selalu dari pemegang bola. Pilihan AUTO di catatan 0.2.15 tidak ada lagi. touch.cpp belum dikompilasi (tanpa SDL3).
+  BELUM dibuild/diuji di HP.

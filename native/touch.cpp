@@ -549,11 +549,9 @@ Layout g_layout = kRacing;
 Layout g_layout_alt = kMatch;
 bool g_look_match = false;
 std::atomic<uint8_t> g_match_mode{0};
-// MATCH BUTTONS: the face buttons and the right stick are labelled for attacking (the ball is ours) or defending; the game
-// gives no word of who has the ball, so AUTO follows what the player's own control state last did (SetDefending, from
-// src/game/possession_log.cpp: a pass, shot or skill move = ours, a tackle = theirs); ATTACK and DEFENSE force the words
+// the face buttons and the right stick are labelled for attacking (the ball is ours) or defending; always automatic, set by
+// src/game/possession_log.cpp from the ball owner
 std::atomic<bool> g_defending{false};
-std::atomic<uint8_t> g_role_mode{0};  // 0 AUTO, 1 ATTACK, 2 DEFENSE
 std::atomic<float> g_hud_aspect{16.0f / 9.0f};  // 0.2.9: was 4:3 (dari FIFA Street pertama 0.1.51), see LoadLayout  // 0.1.4: bentuk HUD pertandingan (lebar/tinggi) yang dijaga saat bingkai diregangkan (layout.toml hud_aspect; 1.3333 = 4:3)
 std::atomic<int> g_my_team{0};  // 0.1.2: the player's team when it cannot be read from the game (layout.toml my_team, 0 or 1)
 constexpr const char* kMatchIds[] = {"auto", "on", "off"};
@@ -1002,10 +1000,10 @@ float FeHalfWidth(const std::string& label, float hh) {
 // Black and White the height, Start the menu, B out)
 bool Cinematic() { return !g_editing && game::CinematicActive(); }
 
-// MATCH BUTTONS AUTO: the controls are there while X is a pass or a switch of player, that is while the player's
+// the controls are there while X is a pass or a switch of player, that is while the player's
 // movement state runs; a trick scene, a replay or a cut-scene shows none of them (the sticks, SPRINT, TRICK, START and
 // the face buttons; the settings gear stays, the way back to the menus)
-bool NoPlayButtons() { return g_look_match && !g_editing && RoleAuto() && !game::PlayActive(); }
+bool NoPlayButtons() { return g_look_match && !g_editing && !game::PlayActive(); }
 
 // a replay shows A (return) and X (rewind) only, the game's own prompts there; a goal celebration shows nothing
 bool ReplayButtonsOnly() { return NoPlayButtons() && game::ReplayHudUp(); }
@@ -1228,7 +1226,7 @@ const Art* ArtOf(size_t i) {
                              : id == "a" ? (def ? "d_a" : "m_a") : id == "b" ? (def ? "d_b" : "m_b")
                              : id == "x" ? (def ? "d_x" : "m_x") : id == "y" ? (def ? "d_y" : "m_y") : "";
         // a replay: A (return) and X (rewind) are plain glass circles with their letter, green and blue as the game's own
-        if ((id == "a" || id == "x") && game::ReplayHudUp() && !g_editing && RoleAuto()) m = id == "a" ? "r_a" : "r_x";
+        if ((id == "a" || id == "x") && game::ReplayHudUp() && !g_editing) m = id == "a" ? "r_a" : "r_x";
         if (!m.empty()) return SkinArt(m);
     }
     return FindArt(id);
@@ -3737,22 +3735,6 @@ void StepMatchLook(int step) {
     SaveLayout();
 }
 
-const char* MatchRoleName() {
-    switch (g_role_mode.load()) {
-        case 1: return "HAS BALL";
-        case 2: return "NO BALL";
-        default: return g_defending ? "AUTO (NO BALL)" : "AUTO (HAS BALL)";
-    }
-}
-
-void StepMatchRole(int step) {
-    uint8_t m = uint8_t((int(g_role_mode.load()) + (step < 0 ? 2 : 1)) % 3);
-    g_role_mode = m;
-    g_defending = m == 2;  // AUTO starts from attack until the game shows otherwise
-}
-
-bool RoleAuto() { return g_role_mode.load() == 0; }
-
 int MyTeam() { return g_my_team.load(); }  // no lock: read on the input thread every pad poll; set once by LoadLayout
 float HudAspect() { return g_hud_aspect.load(); }
 float HudSqueeze() {
@@ -3760,13 +3742,9 @@ float HudSqueeze() {
     return a > h * 1.005f ? h / a : 1.0f;
 }  // 0.1.4: any thread (the renderer reads it every draw); set once by LoadLayout
 
-void SetDefending(bool defending) {
-    if (RoleAuto()) g_defending = defending;
-}
+void SetDefending(bool defending) { g_defending = defending; }
 
-void ResetRole() {
-    if (RoleAuto()) g_defending = false;
-}
+void ResetRole() { g_defending = false; }
 
 void StepStickMode(int) {
     std::lock_guard lock(g_lock);

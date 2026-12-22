@@ -14,6 +14,8 @@
 
 #include "common/hudlog.h"
 
+namespace game { void ResetPossessionRole(); }  // src/game/possession_log.cpp
+
 namespace kernel {
 namespace {
 std::atomic<bool> g_in_match_file{false};
@@ -33,7 +35,10 @@ void NoteFileOpen(const std::string& raw) {
     bool next = g_in_match_file.load();
     if (EndsWith(n, "\\HUD\\INGAME.BIG")) next = true;
     else if (EndsWith(n, "\\PRELOADZ.BIG") || EndsWith(n, "\\HUD\\FEMAN.BIG")) next = false;
-    if (next != g_in_match_file.exchange(next)) hudlog::Line("match: %d (%s)", next ? 1 : 0, raw.c_str());
+    if (next != g_in_match_file.exchange(next)) {
+        hudlog::Line("match: %d (%s)", next ? 1 : 0, raw.c_str());
+        if (next) game::ResetPossessionRole();
+    }
 }
 }  // namespace kernel
 

@@ -1,3 +1,13 @@
+## 0.2.16 (Beta, belum dirilis)
+
+- Pengaturan MATCH BUTTONS (AUTO / HAS BALL / NO BALL) dihapus seluruhnya; tombol serang/bertahan selalu otomatis.
+
+## 0.2.15 (Beta, belum dirilis)
+
+- Tombol pertandingan berganti ke BERTAHAN saat lawan memegang bola, dan kembali MENYERANG saat tim sendiri memegangnya.
+  Cara dari project lama, alamat diperiksa di XBE. Perlu rekompilasi penuh (hook 0x156CD0).
+- Log rekaman `poss_diag.log` (0.2.14) dihapus.
+
 ## 0.2.14 (Beta, belum dirilis)
 
 - Build diagnosis skin serang/bertahan: hook 0x15752A merekam objek pemain yang dikendalikan ke `PrdnID/Street2/logs/poss_diag.log`.

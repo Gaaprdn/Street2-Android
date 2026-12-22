@@ -424,7 +424,7 @@ constexpr Row kGraphicsCustomRows[] = {
 
 constexpr Row kTouchRows[] = {
     {Kind::Heading, -1, "TOUCH"},
-    // .devbug39 (permintaan pengguna): MATCH LAYOUT, MATCH BUTTONS, MENU BUTTONS tidak ditampilkan (nilainya tetap AUTO);
+    // .devbug39 (permintaan pengguna): MATCH LAYOUT, MENU BUTTONS tidak ditampilkan (nilainya tetap AUTO);
     // STICK MODE berganti nama ANALOG MODE
     {Kind::Value, kStickMode, "ANALOG MODE"},
     {Kind::Value, kTouchOpacity, "CONTROLS OPACITY"},

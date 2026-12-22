@@ -1,21 +1,48 @@
-// FIFA Street 2, tahap 2a: log penguasaan bola dan status jeda.
-// Semua pembacaan memori game NBA Street V3 (0x46701C, 0x44CE50, 0x45DC20, 0x17BF10, ...) dibuang: alamat itu tidak berlaku di
-// XBE FIFA Street 2. Fungsinya kosong supaya pemanggilnya (native/input.cpp, native/touch.cpp, common/options.h) tetap bisa
-// dikompilasi. Diisi lagi di tahap 9 setelah alamat objek pertandingan FIFA Street 2 TERUKUR.
+// FIFA Street 2: tim pengguna memegang bola atau tidak, dan status jeda (stub, tahap 9).
+// Cara dari project lama pengguna (0.5.1 + 0.2.6-nya), alamat diperiksa ulang di default.xbe SHA-1 9c59ced6...:
+//   usercontrolstatemovement 0x156CD0: ecx = state, [state+4] = konteks, [konteks+4] = pemain yang dikendalikan
+//   bola = [[pemain+0x964]+0x630]; pemegang bola = [bola+0x374] (0 = bola lepas); tim = [pemain+0x3cc]
+// Game sendiri membandingkan [pemegang+0x3cc] dengan [pemain+0x3cc] di 0x156F55..0x156F61.
+#include <atomic>
 #include <chrono>
 #include <cstdint>
-#include <cstdio>
-#include <cstring>
-#include <filesystem>
 
-#include "common/version.h"
+#include "common/hudlog.h"
 #include "cpu/x86_context.h"
 #include "host.h"
+#include "kernel/kernel.h"
+
+namespace {
+using kernel::R32;
+
+std::atomic<int> g_role{-1};        // -1 belum ada, 0 menyerang, 1 bertahan
+std::atomic<int64_t> g_move_ms{0};  // kapan state gerak terakhir jalan
+constexpr int64_t kSilentMs = 800;
+
+int64_t NowMs() {
+    static const auto t0 = std::chrono::steady_clock::now();
+    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count() + 1;
+}
+
+void Role(bool defending) {
+    touch::SetDefending(defending);
+    if (g_role.exchange(defending ? 1 : 0) != (defending ? 1 : 0))
+        hudlog::Line("possession: %s", defending ? "DEFENSE" : "ATTACK");
+}
+}  // namespace
 
 namespace game {
 bool ReplayHudUp() { return false; }
-void SilentMeansAttack(int64_t) {}
-bool PlayActive() { return true; }
+// kiper memegang bola (juga saat trik): state gerak berhenti jalan, jadi kata "bertahan" yang terakhir akan tertinggal.
+// Diam lebih dari kSilentMs = kembali menyerang; tick berikutnya dengan pemegang tim lawan menyetel bertahan lagi.
+void SilentMeansAttack(int64_t last_move) {
+    if (g_role.load() == 1 && NowMs() - last_move >= kSilentMs) Role(false);
+}
+bool PlayActive() {
+    const int64_t t = g_move_ms.load();
+    if (t) SilentMeansAttack(t);
+    return true;  // tombol tetap selalu tampil selama pertandingan
+}
 bool HighlightUp(int64_t) { return false; }
 void PauseOff(const char*) {}
 bool MatchPaused() { return false; }  // tahap 9
@@ -23,48 +50,23 @@ bool GamebreakerReady() { return false; }  // 0.2.8: B berapi dan B = Gamebreake
 void PauseNoteStart() {}
 void PauseObservePad(bool, bool, bool, bool) {}
 int PauseDepth() { return 0; }
-void ResetPossessionRole() {}
-void PollPossession() {}              // tahap 9
+void ResetPossessionRole() {  // pertandingan baru (src/game/match_state.cpp)
+    g_role = -1;
+    g_move_ms = 0;
+    touch::ResetRole();
+}
+void PollPossession() {}  // tidak dipakai: peran diisi hook PossMoveA
 void NotePadA(bool) {}
 }  // namespace game
 
-// 0.2.14 (diagnosis, sementara): hook 0x15752A di state gerak UserControl (tools/game_hooks.toml). TERUKUR dari disassembly:
-// di titik ini ebp = pemain yang dikendalikan ([[edi+0x964]+0x630]). BELUM TERUKUR: field mana yang berarti "memegang bola";
-// karena itu isi objek pemain direkam dua kali per detik ke poss_diag.log untuk dibandingkan. Hapus setelah field ketemu.
-void PossMoveA(X86Context& ctx, uint8_t* base) {
-    static FILE* f = nullptr;
-    static bool tried = false;
-    static long written = 0;
-    static const auto t0 = std::chrono::steady_clock::now();
-    static auto next = t0;
-    const auto now = std::chrono::steady_clock::now();
-    if (now < next || written > 8l * 1024 * 1024) return;
-    next = now + std::chrono::milliseconds(500);
-    if (!tried) {
-        tried = true;
-#ifdef __ANDROID__
-        const std::filesystem::path dir = "/storage/emulated/0/PrdnID/Street2/logs";
-#else
-        const std::filesystem::path dir = "logs";
-#endif
-        std::error_code ec;
-        std::filesystem::create_directories(dir, ec);
-        f = std::fopen((dir / "poss_diag.log").c_str(), "w");
-        if (f) written += std::fprintf(f, "# poss_diag.log (%s): kirim file ini utuh\n", APP_VERSION_FULL);
-    }
-    if (!f) return;
-    const uint32_t player = ctx.ebp;
-    written += std::fprintf(f, "t=%.1f player=%08X", std::chrono::duration<double>(now - t0).count(), player);
-    constexpr uint32_t kFrom = 0x300, kTo = 0x1100;
-    if (player >= 0x10000 && player < 0x04000000 - kTo) {
-        for (uint32_t off = kFrom; off < kTo; off += 4) {
-            uint32_t v;
-            std::memcpy(&v, base + player + off, 4);
-            written += std::fprintf(f, " %X", v);
-        }
-    }
-    written += std::fprintf(f, "\n");
-    std::fflush(f);
+// hook 0x156CD0 (tools/game_hooks.toml), tiap frame selama state gerak pemain yang dikendalikan
+void PossMoveA(X86Context& ctx, uint8_t*) {
+    g_move_ms = NowMs();
+    const uint32_t context = R32(ctx.ecx + 4);
+    const uint32_t player = context ? R32(context + 4) : 0;
+    const uint32_t manager = player ? R32(player + 0x964) : 0;
+    const uint32_t ball = manager ? R32(manager + 0x630) : 0;
+    const uint32_t owner = ball ? R32(ball + 0x374) : 0;
+    if (!owner) return;  // bola lepas atau di udara: kata tombol tetap
+    Role(R32(owner + 0x3cc) != R32(player + 0x3cc));
 }
-void PossJuggle(X86Context&, uint8_t*) {}
-void PossHudUpdate(X86Context&, uint8_t*) {}

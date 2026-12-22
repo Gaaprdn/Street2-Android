@@ -6,7 +6,7 @@
 #   at = 0x00000000
 #   call = "NamaFungsiHost"
 
-# 0.2.14: rekam objek pemain yang dikendalikan (mencari status memegang bola), src/game/possession_log.cpp
+# 0.2.15: usercontrolstatemovement, baca pemegang bola untuk tombol serang/bertahan (src/game/possession_log.cpp)
 [[hook]]
-at = 0x15752A
+at = 0x00156CD0
 call = "PossMoveA"

@@ -80,14 +80,11 @@ const char* MatchLookName();  // AUTO, ON or OFF: the liquid match look of the c
 void StepMatchLook(int step);
 const char* SceneButtonsName();  // AUTO or ALL: the controls fit the front end's scene (src/game/scene_state.cpp)
 void StepSceneButtons(int step);
-const char* MatchRoleName();  // AUTO (ATTACK / DEFENSE), ATTACK or DEFENSE: the words on the match buttons
-void StepMatchRole(int step);
-bool RoleAuto();                    // any thread: MATCH BUTTONS is AUTO
-void SetDefending(bool defending);  // any thread: the hook's guess at who has the ball (only acts in AUTO)
+void SetDefending(bool defending);  // any thread: the hook's reading of who has the ball
 int MyTeam();                       // 0.1.2: the team (0 or 1) the player controls when the game's own state cannot be read (layout.toml my_team)
 float HudAspect();                  // 0.1.4: the shape (width / height) the match HUD keeps when the frame is stretched (layout.toml hud_aspect, 16:9 since 0.2.9)
 float HudSqueeze();                // 0.2.9: factor (<= 1) the game's 2D layer is squeezed toward the middle by when the frame is wider than the HUD's shape; 1 = off (menus and match)
-void ResetRole();                   // any thread: a match starts, back to the attack words (AUTO only)
+void ResetRole();                   // any thread: a match starts, back to the attack words
 void StepStickMode(int step);
 void EditLayout();  // the controls over the screen to drag where they go
 void LoadArt();     // main thread, once ImGui's context is made: the controls' art into its font atlas
