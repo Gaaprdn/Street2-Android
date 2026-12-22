@@ -1,3 +1,10 @@
+## 0.3.2
+
+- Tombol turbo di pertandingan dibuang.
+- Analog kiri didorong penuh = sprint otomatis.
+- Geser Y ke atas = L + Y (juggling), bisa ditahan.
+- Tombol Y bisa digeser 4 arah untuk skill (kombo dari port FIFA Street pertama, belum dicek di FIFA Street 2).
+
 ## 0.3.1
 
 - CHEATS: baris BUKA CHEAT di atas untuk memasukkan kode; SEMUA CHEAT dan tombol Edit Layout di halaman ini dibuang.

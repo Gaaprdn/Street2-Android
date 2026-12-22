@@ -1,3 +1,4 @@
-- Tab Cheat dirapikan: masukkan kode sekali di BUKA CHEAT
-- Buka Rule the Street, tempat, pemain, seragam, dan trik
-- 99999 SP dan belanja sepuasnya
+- Tombol turbo dibuang: dorong analog penuh untuk sprint
+- Geser tombol Y ke 4 arah untuk skill, bisa ditahan
+- Geser ke atas untuk juggling
+- Tab Cheat dirapikan

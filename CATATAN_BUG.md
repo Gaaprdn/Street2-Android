@@ -146,3 +146,6 @@ Versi 0.2.18 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NB
   0x340FCF (SP 1.000.000). Gamebreaker selalu penuh dan skor lawan 0 BELUM dibuat: alamat meter dan skor belum terukur.
 
 - 2026-12-22 (0.3.1; BELUM dibuild/diuji): susunan tab CHEATS diubah atas permintaan pengguna (screenshot 0.3.0 di HP).
+
+- 2026-12-22 (0.3.2; BELUM dibuild/diuji): kFifaGestures = true, LT disembunyikan di match. DUGAAN: RT = turbo dan kombo geser
+  Y (LT+atas, bawah, White+Y, LT+RT+Y) sama di FIFA Street 2. Tanpa tombol turbo, LT saja tidak bisa dikirim dari sentuh.

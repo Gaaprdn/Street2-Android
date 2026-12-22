@@ -521,6 +521,7 @@ struct Finger {
     float x = 0, y = 0;    // where it is
     uint64_t down_ms = 0;
     bool y_swiped = false;  // SKILL (Y): this touch went past the swipe reach (no Y on its lift)
+    int8_t y_dir = -1;      // 0.3.2: arah geser terakhir, tetap berlaku selama jari ditahan
     uint8_t turbo = 0;      // tombol turbo: 0 hijau, 1 kuning (geser atas), 2 merah (geser kanan)
 };
 
@@ -582,7 +583,7 @@ constexpr float kSkinAlpha = 0.75f / 0.85f;
 // a control only the XBOX type has
 bool XboxOnly(int press) { return press == kAnalogBlack || press == kAnalogWhite; }
 // 0.1.6: the controls a match's look no longer has (SPRINT is the left stick's far reach, TRICK a SKILL swipe)
-bool MatchGone(int press) { return press == kAnalogRT || press == kBit + 6; }  // NBA: turbo satu tombol (tempat lt)
+bool MatchGone(int press) { return press == kAnalogLT || press == kAnalogRT || press == kBit + 6; }  // 0.3.2: tanpa tombol turbo
 // 0.1.24 (permintaan pengguna 2026-12-19): tombol menu tambahan di luar match: L (White), R (Black), L2 (LT), R2 (RT), L3, R3 dan kedua stik.
 // Semuanya tersembunyi dari bawaan (kRacing); muncul di menu bila di-unhide dari Edit Layout halaman D-PAD (SHOW)
 bool MenuExtraPress(int p) {
@@ -1486,7 +1487,7 @@ void UpdateStick(const Finger& f) {
 // The right stick is the game's right stick again, analog only. The SKILL button (Y) takes the game's skill combos by
 // gesture (the player's list, 2026-12-11):
 //   tap (no swipe, any duration)   Y on the lift: a random trick
-//   swipe up                       LT + Dpad up: the "Top O' The World" taunt
+//   swipe up                       White (L) + Y: juggling, held with the finger (0.3.2)
 //   swipe down                     Dpad down: a basic taunt
 //   swipe left                     White (LB) + Y: juggling; the right stick then also holds Black (RB)
 //   swipe right                    LT + RT + Y: the Signature Move
@@ -1494,7 +1495,7 @@ void UpdateStick(const Finger& f) {
 // 0.1.9 (clarification): sprint must be harder to activate; require a near-maximum stick push.
 constexpr float kSprintOn = 0.985f, kSprintOff = 0.96f, kSkillSwipe = 0.6f;
 constexpr uint64_t kYPulseMs = 90;
-constexpr bool kFifaGestures = false;  // NBA: Y tombol biasa, turbo lewat LT/RT (gestur di atas milik FIFA)
+constexpr bool kFifaGestures = true;  // 0.3.2 (permintaan pengguna): sprint otomatis dan geser 4 arah di Y, dari port FIFA Street pertama
 enum { kSkillNone = -1, kSkillUp = 0, kSkillDown = 1, kSkillLeft = 2, kSkillRight = 3 };
 
 // the touch screen's match controls: the play itself, no menu, scene, cinematic or editor over it
@@ -1503,7 +1504,8 @@ bool MatchPlayTouch() { return g_look_match && !g_editing && !FeMenu() && !Cinem
 // the direction of a finger's swipe off the SKILL button (Y), kSkillNone while it is within the swipe reach
 int SkillDir(const Finger& f) {
     const float dx = f.x - f.x0, dy = f.y - f.y0;
-    if (!f.y_swiped || std::hypot(dx, dy) < Radius(f.button) * kSkillSwipe) return kSkillNone;
+    if (!f.y_swiped) return kSkillNone;
+    if (std::hypot(dx, dy) < Radius(f.button) * kSkillSwipe) return f.y_dir;  // jari mundur sedikit: tetap ditahan
     if (std::fabs(dx) > std::fabs(dy)) return dx < 0 ? kSkillLeft : kSkillRight;
     return dy < 0 ? kSkillUp : kSkillDown;  // the screen's y is down
 }
@@ -1571,9 +1573,10 @@ void Recount() {
     // through Apply (a tap's pulse on the lift, or a swipe's combo), never as a plain press
     if (kFifaGestures && MatchPlayTouch()) {
         for (Finger& f : g_fingers) {
-            if (f.role != Role::Button || kButtons[f.button].press != kAnalogY || f.y_swiped) continue;
+            if (f.role != Role::Button || kButtons[f.button].press != kAnalogY) continue;
             if (std::hypot(f.x - f.x0, f.y - f.y0) >= Radius(f.button) * kSkillSwipe) {
                 f.y_swiped = true;
+                f.y_dir = int8_t(SkillDir(f));
             }
         }
         for (size_t i = 0; i < kButtonCount; i++)
@@ -2588,11 +2591,10 @@ void Apply(int port, input::Pad& pad) {
         const SkillPad sk = SkillNow();
         if (sk.dir != kSkillNone) {
             used = true;
-            if (sk.dir == kSkillUp || sk.dir == kSkillDown) {
-                pad.buttons |= uint16_t(1u << sk.dir);  // kBit + 0..1: dpad up, down
-                if (sk.dir == kSkillUp) pad.analog[kAnalogLT] = 0xFF;  // Top O' The World
-            } else if (sk.dir == kSkillLeft) {
-                pad.analog[kAnalogWhite] = pad.analog[kAnalogY] = 0xFF;  // juggling: LB + Y
+            if (sk.dir == kSkillDown) {
+                pad.buttons |= uint16_t(1u << sk.dir);  // kBit + 1: dpad down
+            } else if (sk.dir == kSkillUp || sk.dir == kSkillLeft) {
+                pad.analog[kAnalogWhite] = pad.analog[kAnalogY] = 0xFF;  // juggling: L (White) + Y, selama ditahan
                 if (g_rstick_x || g_rstick_y) pad.analog[kAnalogBlack] = 0xFF;  // LB + RB + right stick
             } else {
                 pad.analog[kAnalogLT] = pad.analog[kAnalogRT] = pad.analog[kAnalogY] = 0xFF;  // the Signature Move
