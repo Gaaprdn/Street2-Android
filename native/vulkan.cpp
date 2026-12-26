@@ -36,6 +36,7 @@
 #include <backends/imgui_impl_vulkan.h>
 
 #include "crashlog.h"
+#include "etc2.h"
 #include "common/options.h"
 #include "app/app.h"
 #include "common/aspect.h"
@@ -538,7 +539,7 @@ struct Tex {
     TextureDesc d;
     VkFormat fmt = VK_FORMAT_UNDEFINED;
     bool decode = false;  // DXT decoded on the CPU
-    uint8_t pack = 0;     // 0.2.8: the decoded DXT1 packed to 16 bits on the CPU: 1 = R5G6B5 (opaque), 2 = A1R5G5B5 (1-bit alpha); 0 = BGRA
+    uint8_t pack = 0;     // 0.2.8: the decoded DXT1 packed to 16 bits on the CPU: 1 = R5G6B5 (opaque), 2 = A1R5G5B5 (1-bit alpha); 0 = BGRA; 3 = ETC2 RGB, 4 = ETC2 RGBA (Mali)
     bool max_q = false;   // 0.2.8: made at GRAPHICS QUALITY MAX (full 8-bit BGRA), the texture is made again when that changes
     uint32_t levels = 1;
     uint64_t sig = 0;     // sampled, every frame it is drawn
@@ -1445,7 +1446,7 @@ bool VulkanBackend::CreateInstance() {
     vkEnumerateInstanceVersion(&loader);
     VkApplicationInfo ai{VK_STRUCTURE_TYPE_APPLICATION_INFO};
     ai.pApplicationName = app::kGame.log;
-    ai.pEngineName = "XboxXBE-Recomp";
+    ai.pEngineName = "PrdnXBE-Recomp";
     ai.apiVersion = std::min<uint32_t>(loader, VK_API_VERSION_1_3);
     VkInstanceCreateInfo ci{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
     ci.pApplicationInfo = &ai;
@@ -1543,6 +1544,8 @@ bool VulkanBackend::PickDevice() {
             pd_ = pd;
             props_ = p;
             api_ = api;
+            g_relaxed_combiners = p.vendorID == 0x13B5;  // ARM Mali
+            if (g_relaxed_combiners) LOGR("vulkan: Mali, pixel combiner 16-bit");
             qfam_ = q;
             time_bits_ = qs[q].timestampValidBits;
             dev_exts_ = {VK_KHR_SWAPCHAIN_EXTENSION_NAME};
@@ -1590,6 +1593,7 @@ bool VulkanBackend::CreateDevice() {
     feats_.samplerAnisotropy = f2.features.samplerAnisotropy;
     feats_.fillModeNonSolid = f2.features.fillModeNonSolid;
     feats_.textureCompressionBC = f2.features.textureCompressionBC;
+    feats_.textureCompressionETC2 = f2.features.textureCompressionETC2;
     feats_.depthClamp = f2.features.depthClamp;
     bc_ = feats_.textureCompressionBC;
     VkPhysicalDeviceFeatures2 on{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, chain()};
@@ -2655,7 +2659,7 @@ VkPipeline VulkanBackend::FullScreenPipeline(const char* hlsl, const char* ps_en
 
 // shadercache/preload.bin: its header, then records, each a tag and what it lists
 constexpr uint32_t kListMagic = 0x4C50574D;  // "MWPL"
-constexpr uint32_t kListVersion = 1;
+constexpr uint32_t kListVersion = 2;
 constexpr uint32_t kListShader = 1, kListPipeline = 2;  // a record's tag: a shader's key and hash, a PsoKey
 
 VkPipeline VulkanBackend::EnsurePipeline(const PsoKey& k, VkShaderModule vs, VkShaderModule ps) {
@@ -3340,7 +3344,13 @@ bool VulkanBackend::CreateTexture(Tex& tx, const TextureDesc& d, const FormatInf
     // CPU packs it to 16 bits instead (half the texture memory and bandwidth the GPU reads each frame): R5G6B5, the shape DXT1's own
     // colours already have, or A1R5G5B5 when the texture uses the 1-bit alpha. MAX keeps 8-bit BGRA
     tx.max_q = game::TextureFull();
-    if (tx.decode && !tx.max_q && fi.host == Host::BC1 && !d.cube && d.depth <= 1) {
+    // Mali: di bawah MAX semua DXT (1, 3, 5) di-transcode ke ETC2: 4 atau 8 bit per texel. Tekstur 3D tetap jalur lama
+    const bool etc = tx.decode && !tx.max_q && d.depth <= 1 && props_.vendorID == 0x13B5 && feats_.textureCompressionETC2;
+    if (etc) {
+        const bool alpha = fi.host != Host::BC1 || Bc1HasAlpha(static_cast<const uint8_t*>(kernel::HostPtr(d.data)), TotalSize(d));
+        tx.pack = alpha ? 4 : 3;
+        tx.fmt = alpha ? VK_FORMAT_ETC2_R8G8B8A8_UNORM_BLOCK : VK_FORMAT_ETC2_R8G8B8_UNORM_BLOCK;
+    } else if (tx.decode && !tx.max_q && fi.host == Host::BC1 && !d.cube && d.depth <= 1) {
         tx.pack = Bc1HasAlpha(static_cast<const uint8_t*>(kernel::HostPtr(d.data)), TotalSize(d)) ? 2 : 1;
         tx.fmt = tx.pack == 2 ? VK_FORMAT_A1R5G5B5_UNORM_PACK16 : VK_FORMAT_R5G6B5_UNORM_PACK16;
     }
@@ -3408,7 +3418,11 @@ void VulkanBackend::UploadTexture(Tex& tx, const TextureDesc& d, const FormatInf
                 DecodeDxt(fi.host, px, pitch, mw, mh, md, decoded);
                 pitch = mw * 4;
                 src = &decoded;
-                if (tx.pack) {
+                if (tx.pack >= 3) {
+                    etc2::Encode(decoded.data(), mw, mh, tx.pack == 4, packed);  // md = 1: 3D tidak lewat sini
+                    pitch = ((mw + 3) / 4) * (tx.pack == 4 ? 16u : 8u);
+                    src = &packed;
+                } else if (tx.pack) {
                     // 0.2.8: BGRA bytes to 16 bits (rounded), rows of mw * 2 bytes
                     const size_t n = decoded.size() / 4;
                     packed.resize(n * 2);
@@ -3426,8 +3440,10 @@ void VulkanBackend::UploadTexture(Tex& tx, const TextureDesc& d, const FormatInf
                 }
             }
             // rows as Vulkan reads them packed: block rows for DXT, texel rows else
-            uint32_t row = bc ? std::max(1u, (mw + 3) / 4) * block : mw * (tx.pack ? 2u : 4u);
-            uint32_t rows = bc ? std::max(1u, (mh + 3) / 4) : mh;
+            const bool blocks = bc || tx.pack >= 3;
+            if (tx.pack >= 3) block = tx.pack == 4 ? 16 : 8;
+            uint32_t row = blocks ? std::max(1u, (mw + 3) / 4) * block : mw * (tx.pack ? 2u : 4u);
+            uint32_t rows = blocks ? std::max(1u, (mh + 3) / 4) : mh;
             size_t src_rows = pitch ? src->size() / pitch / md : 0;
             Alloc a = Upload(VkDeviceSize(row) * rows * md, 16);
             if (!a.cpu) {

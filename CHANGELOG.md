@@ -1,3 +1,8 @@
+## 0.3.5 (belum dirilis, belum diuji di HP)
+
+- Mali: di bawah GRAPHICS QUALITY MAX, tekstur DXT dipakai sebagai ETC2 agar memori tekstur jauh lebih kecil.
+- Semua GPU Mali: warna pixel combiner dihitung 16-bit agar shader lebih ringan. GPU lain tidak berubah.
+
 ## 0.3.4 (belum dirilis, belum diuji di HP)
 
 - L, R, LT, RT, L3, R3 dan analog di menu memakai tema WHITE LINE.

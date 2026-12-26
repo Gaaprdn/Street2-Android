@@ -265,6 +265,7 @@ In ParseIn(uint32_t v) { return {v & 0xF, v & 0x10, v & 0xE0}; }
 
 struct Ps {
     const PixelKey& k;
+    std::string fp = "float";  // "min16float" di Mali
     int stage = 0;
     std::string e, f;  // final combiner E F for EF_PROD
     bool clamp_sum = false, inv_v1 = false, inv_r0 = false;
@@ -343,7 +344,8 @@ struct Ps {
         // fl: 1 cd dot, 2 ab dot, 4 mux, 0x38 mapping, 0x40 and 0x80 blue to alpha
         uint32_t cd_dst = output & 0xF, ab_dst = (output >> 4) & 0xF, sum_dst = (output >> 8) & 0xF, fl = output >> 12;
         const char* m = alpha ? "a" : "rgb";
-        const char* T = alpha ? "float" : "float3";
+        const std::string type = alpha ? fp : fp + "3";
+        const char* T = type.c_str();
         const char* n = alpha ? "a" : "c";
         std::string A = Input(a, alpha), B = Input(b, alpha), C = Input(c, alpha), D = Input(d, alpha);
         std::string ab = (fl & 2) ? "dot(" + A + ", " + B + ")" : "(" + A + " * " + B + ")";
@@ -838,7 +840,19 @@ std::string FixedVertexHlsl(uint16_t regs, bool pretransformed, uint64_t decode,
     return s;
 }
 
+bool g_relaxed_combiners = false;
+
+// mux yang memilih dari bit terbawah r0.a (uint(r0.a * 255) & 1) rusak di 16-bit: program itu tetap presisi penuh
+static bool UsesLsbMux(const PixelKey& k) {
+    if ((k.count >> 8) & 1) return false;
+    for (uint32_t st = 0; st < std::min<uint32_t>(k.count & 0xFF, 8); st++)
+        if (((k.rgb_out[st] | k.a_out[st]) >> 12) & 4) return true;
+    return false;
+}
+
 std::string PixelHlsl(const PixelKey& k) {
+    const bool relaxed = g_relaxed_combiners && k.programmable && !UsesLsbMux(k);
+    const std::string fp = relaxed ? "min16float" : "float";
     std::string s = Common();
     s += PsHelpers();
     for (int i = 0; i < 4; i++) {
@@ -848,7 +862,7 @@ std::string PixelHlsl(const PixelKey& k) {
     }
     s += F("float4 main(VOut i, bool front : SV_IsFrontFace) : SV_Target {\n");
     s += "    float4 tc0 = i.tc0, tc1 = i.tc1, tc2 = i.tc2, tc3 = i.tc3;\n";
-    s += k.two_sided ? "    float4 v0 = front ? i.d0 : i.b0, v1 = front ? i.d1 : i.b1;\n" : "    float4 v0 = i.d0, v1 = i.d1;\n";
+    s += "    " + fp + (k.two_sided ? "4 v0 = front ? i.d0 : i.b0, v1 = front ? i.d1 : i.b1;\n" : "4 v0 = i.d0, v1 = i.d1;\n");
     s += "    if (misc.w == 0) v1 = float4(0, 0, 0, 1);\n";
     s += "    float4 fogin = float4(fogcolor.rgb, saturate(i.fogamt));\n";
     std::string body;
@@ -863,8 +877,9 @@ std::string PixelHlsl(const PixelKey& k) {
             if (fetch && ((k.alphakill >> i) & 1)) body += F("if (t%d.a == 0) discard;\n", i);
         }
         uint32_t mode0 = k.tex_modes & 0x1F;
-        body += F("float4 r0 = float4(0, 0, 0, %s), r1 = 0;\n", mode0 ? "t0.a" : "1");
+        body += F("%s4 r0 = float4(0, 0, 0, %s), r1 = 0;\n", fp.c_str(), mode0 ? "t0.a" : "1");
         Ps ps{k};
+        ps.fp = fp;
         uint32_t n = std::min<uint32_t>(k.count & 0xFF, 8);
         for (uint32_t st = 0; st < n; st++) {
             ps.stage = int(st);

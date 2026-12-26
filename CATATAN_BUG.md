@@ -4,6 +4,14 @@
 Versi 0.2.18 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
 
 ## Riwayat
+- 2026-12-26 (0.3.6; BELUM dibuild/diuji di HP): permintaan pengguna: DXT ke ETC2 untuk Mali (native/etc2.h, vendorID 0x13B5,
+  di bawah MAX, bukan tekstur 3D). Terukur di PC (1 core): blok hasil encoder didekode dengan Mesa GLES, alpha 0/255 tetap
+  persis, PSNR 35-42 dB pada gambar uji halus; 512x512 sekitar 50-75 ms tanpa mip. Belum diverifikasi: build Android, waktu di
+  HP (encoder jalan di render thread, bisa tersendat saat tekstur pertama dimuat), tampilan. Cadangan: kualitas MAX.
+- 2026-12-26 (0.3.5; BELUM dibuild/diuji di HP): permintaan pengguna: optimasi khusus Mali (semua Mali). Presisi min16float untuk
+  r0, r1, v0, v1 dan hasil antara combiner (vendorID 0x13B5); program dengan mux LSB tetap penuh. kListVersion 2 agar shader
+  lama tidak dimuat lagi. Belum diverifikasi: kompilasi glslang, apakah min16float menjadi RelaxedPrecision di SPIR-V, besar
+  penghematan, tampilan. Cek: log tanpa "does not compile", warna dan efek di pertandingan.
 - 2026-12-22 (0.3.4; BELUM dibuild/diuji di HP): permintaan pengguna: tombol hidden bertema WHITE LINE; match memuat semua
   tombol, hidden bawaan (match_version 17 memaksa yang baru hidden pada simpanan lama). Gambar: tools/whiteline_extra_art.py.
   Diubah: native/touch.cpp. XBOX tidak diubah tampilannya. Cek: Edit Layout match dan menu, SHOW, lalu tekan di pertandingan.
