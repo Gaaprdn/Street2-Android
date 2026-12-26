@@ -2134,9 +2134,13 @@ void VulkanBackend::Begin() {
 }
 
 void VulkanBackend::FailGpu(const char* operation, VkResult result, uint64_t value) {
-    if (!gpu_failed_.exchange(true, std::memory_order_relaxed))
+    if (!gpu_failed_.exchange(true, std::memory_order_relaxed)) {
         LOGE("vulkan: %s failed for GPU value %llu (%d); rendering stopped", operation,
              (unsigned long long)value, int(result));
+        // 0.3.6: juga ke crash.log; sebelumnya kegagalan GPU tidak terlihat di log mana pun
+        crashlog::Line("gpu: %s failed for GPU value %llu (%d); rendering stopped", operation,
+                       (unsigned long long)value, int(result));
+    }
 }
 
 uint64_t VulkanBackend::Completed() {
@@ -2190,7 +2194,7 @@ VkFence VulkanBackend::SubmitFence(VkResult& result) {
 }
 
 bool VulkanBackend::WaitValue(uint64_t v) {
-    constexpr uint64_t kGpuWaitTimeoutNs = 5'000'000'000ull;
+    constexpr uint64_t kGpuWaitTimeoutNs = 15'000'000'000ull;  // 0.3.6 (DUGAAN, macet Amsterdam): 5 s menghentikan render selamanya
     if (gpu_failed_) return false;
     if (!v) return true;
     if (Completed() >= v) return !gpu_failed_;

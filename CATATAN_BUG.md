@@ -1,10 +1,16 @@
 # Catatan bug dan riwayat (FIFA Street 2)
 
 ## Status
-Versi 0.3.5 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
+Versi 0.3.6 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
 
 ## Riwayat
-- 2026-12-26 (0.3.5; BELUM dibuild/diuji di HP): MORE GAME pindah dari GENERAL ke tab MORE GAMES (screenshot pengguna):
+- 2026-12-26 (0.3.6): macet di Amsterdam (selalu; log 0.3.4, TECNO LH8n, mt6833). TERUKUR: file stadion terbaca,
+  163 tekstur diunggah seperti venue lain, lalu tidak ada frame; audio jalan, possession: DEFENSE 12 detik kemudian.
+  DUGAAN: render thread/GPU berhenti sementara logika game masih jalan. Belum diperbaiki. native/main.cpp: dump semua
+  thread ke crash.log setelah 5 detik tanpa frame.
+  Percobaan (DUGAAN, BELUM diuji): FailGpu menghentikan render diam-diam; batas tunggu 5 -> 15 s dan dicatat ke
+  crash.log (native/vulkan.cpp).
+- 2026-12-26 (0.3.6, diminta pengguna; BELUM dibuild/diuji di HP): MORE GAME pindah dari GENERAL ke tab MORE GAMES (screenshot pengguna):
   baris judul + GITHUB + TELEGRAM (t.me/PrdnID). Diubah: menu.cpp, more_games.json.
 - 2026-12-26 (0.3.5; BELUM dibuild/diuji di HP): hud_diag.log: intro, judul, Start, saveimage.xbx berjalan. Judul sempat
   diperbesar 1,23x (diperlakukan sebagai video selama 1,5 detik); present dan pemampatan kini memakai FilmOnScreen.

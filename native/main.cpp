@@ -1,5 +1,6 @@
 // The Android host: SDL's window and event loop, the settings and folders, the app's lifecycle; the game is described
 // by app::kGame (src/common/game_info.cpp)
+#include <system_error>
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <jni.h>
@@ -66,8 +67,64 @@ std::string Utf8(const wchar_t* w) {
 // A hang report: no frame for 10 s while in front, and every guest thread's registers and return addresses go to the log;
 // a running one is also stopped by a signal a few times for its host pc and frame chain, offsets in libmain.so (its
 // unstripped copy under app/build/intermediates/cxx names them: sub_XXXXXXXX is the guest function). Once a stall
+// 0.3.6 (macet Amsterdam): frame berhenti 5 detik = catat SEMUA thread ke crash.log, termasuk render thread yang
+// sedang menunggu (bukan hanya guest yang berjalan). Handler hanya menyalin alamat; penulisan di thread pengawas.
+constexpr int kDumpDepth = 16;
+uintptr_t g_dump[kDumpDepth + 2];
+std::atomic<int> g_dump_count{-1};  // -1 = belum ada jawaban
+std::atomic<bool> g_dumping{false};
+
+void StoreSample(uintptr_t pc, uintptr_t lr, uintptr_t fp, uintptr_t sp) {
+    int n = 0;
+    g_dump[n++] = pc;
+    g_dump[n++] = lr;
+    // batas 256 KB di atas sp: kode driver belum tentu memakai frame pointer
+    for (int i = 0; i < kDumpDepth && fp > sp && fp < sp + (256u << 10) && !(fp & 7); i++) {
+        auto* rec = reinterpret_cast<uintptr_t*>(fp);
+        g_dump[n++] = rec[1];
+        if (rec[0] <= fp) break;
+        fp = rec[0];
+    }
+    g_dump_count = n;
+}
+
+void DumpAllThreads() {
+    g_dumping = true;
+    std::error_code ec;
+    for (const auto& task : std::filesystem::directory_iterator("/proc/self/task", ec)) {
+        const pid_t tid = pid_t(std::atoi(task.path().filename().c_str()));
+        if (tid <= 0 || tid == gettid()) continue;
+        std::string name, stat, wchan;
+        std::ifstream comm_file(task.path() / "comm"), stat_file(task.path() / "stat"), wchan_file(task.path() / "wchan");
+        std::getline(comm_file, name);
+        std::getline(stat_file, stat);
+        std::getline(wchan_file, wchan);
+        const size_t close = stat.rfind(')');
+        const char state = close != std::string::npos && close + 2 < stat.size() ? stat[close + 2] : '?';
+        g_dump_count = -1;
+        if (syscall(SYS_tgkill, getpid(), tid, SIGUSR2) != 0) continue;
+        for (int i = 0; i < 20 && g_dump_count < 0; i++) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        std::string frames;
+        for (int i = 0; i < g_dump_count; i++) {
+            Dl_info info{};
+            if (!g_dump[i] || !dladdr(reinterpret_cast<void*>(g_dump[i]), &info) || !info.dli_fname) continue;
+            const char* lib = std::strrchr(info.dli_fname, '/');
+            char part[96];
+            std::snprintf(part, sizeof part, " %s+%zX", lib ? lib + 1 : info.dli_fname,
+                          size_t(g_dump[i] - reinterpret_cast<uintptr_t>(info.dli_fbase)));
+            frames += part;
+        }
+        crashlog::Line("hang thread %d %s state=%c wchan=%s:%s", int(tid), name.c_str(), state, wchan.c_str(), frames.c_str());
+    }
+    g_dumping = false;
+}
+
 void OnHangSample(int, siginfo_t*, void* uc_) {
     auto* uc = static_cast<ucontext_t*>(uc_);
+    if (g_dumping) {
+        StoreSample(uc->uc_mcontext.pc, uc->uc_mcontext.regs[30], uc->uc_mcontext.regs[29], uc->uc_mcontext.sp);
+        return;
+    }
     Dl_info self{};
     dladdr(reinterpret_cast<void*>(&OnHangSample), &self);
     auto base = reinterpret_cast<uintptr_t>(self.dli_fbase);
@@ -107,7 +164,14 @@ void WatchForHangs(uint32_t (*presents)()) {
                 last = now, still = 0, told = false;
                 continue;
             }
-            if (++still < 10 || told) continue;
+            ++still;
+            if (still == 5) {
+                crashlog::Line("hang: no frame for 5 s after %u frames, in_match=%d (v%s)", now, game::InMatch() ? 1 : 0,
+                               APP_VERSION_FULL);
+                crashlog::GuestThreads();
+                DumpAllThreads();
+            }
+            if (still < 10 || told) continue;
             told = true;
             LOGE("hang: no frame for %d s after %u", still, now);
             crashlog::Line("hang: no frame for %d s after %u frames, foreground, in_match=%d", still, now, game::InMatch() ? 1 : 0);
