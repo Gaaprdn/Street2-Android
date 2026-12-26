@@ -4,6 +4,12 @@
 Versi 0.3.5 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
 
 ## Riwayat
+- 2026-12-26 (0.3.5; BELUM dibuild/diuji di HP): TERUKUR dari hud_diag.log pengguna: video/EA BIG 5 draw per frame (batas
+  lama 4, jadi EA BIG kembali 4:3 dan SKIP tidak muncul), judul 10; intron.vp6 sebelum judul; saveimage.xbx dibuka saat
+  judul dilewati. Deteksi 6 detik dan BootFill dibuang.
+- 2026-12-26 (0.3.5; BELUM dibuild/diuji di HP): 2 screenshot. DUGAAN sebab: layar EA BIG dikira judul (tap di sana mengakhiri
+  boot, lalu tombol muncul di judul) dan ikut dimampatkan 4:3. Kini judul = 6 detik tanpa video layar penuh, tap sebelumnya
+  diabaikan, pemampatan mati sebelum judul, SKIP memakai wl_skip. hud_diag.log mencatat "video: nama" untuk deteksi tepat.
 - 2026-12-26: permintaan pengguna: versi tetap 0.3.5 (menggantikan aturan naik versi). Nomor 0.3.6-0.3.10 di catatan hanya urutan perubahan.
 - 2026-12-26 (0.3.10; BELUM dibuild/diuji di HP): tombol SKIP saat video (DUGAAN: video = draw <= 4; Start saat boot, A
   sesudahnya) dan MORE GAME di GENERAL dari more_games.json (MoreGames.java).

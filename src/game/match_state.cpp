@@ -8,6 +8,7 @@
 // Batasan sama dengan game pertama: flag menyala sejak LOADING pertandingan dan tetap menyala di menu jeda (jeda belum dideteksi).
 // Pelajaran NBA (ROADMAP): nama file tidak selalu andal; bila log menunjukkan flag salah, ganti ke status di memori game (tahap 9).
 #include <atomic>
+#include <mutex>
 #include <cctype>
 #include <chrono>
 #include <cstdint>
@@ -35,20 +36,33 @@ bool EndsWith(const std::string& s, const char* tail) {
 
 bool MatchFlag() { return g_in_match_file.load(); }
 
+// TERUKUR (hud_diag.log): intron.vp6 = video sebelum judul; D:\data\saveimage.xbx dibuka tepat saat Start diterima di judul
+std::atomic<bool> g_intro_seen{false}, g_title_done{false};
+bool IntroSeen() { return g_intro_seen.load(); }
+bool TitleDone() { return g_title_done.load(); }
+
 // video dianggap masih diputar sampai 1,5 detik setelah bacaan terakhir (DUGAAN: game membaca .vp6 sedikit-sedikit)
 bool MovieFlag() { return !g_in_match_file.load() && NowMs() - g_movie_read_ms.load() < 1500; }
 
 void NoteMovieRead(const std::string& name) {
     const size_t n = name.size();
     if (n >= 4 && name[n - 4] == '.' && std::toupper(static_cast<unsigned char>(name[n - 3])) == 'V' &&
-        std::toupper(static_cast<unsigned char>(name[n - 2])) == 'P' && name[n - 1] == '6')
+        std::toupper(static_cast<unsigned char>(name[n - 2])) == 'P' && name[n - 1] == '6') {
+        // hud_diag.log: nama tiap video, untuk mengenali video layar judul
+        static std::string last;
+        static std::mutex lock;
+        std::lock_guard<std::mutex> guard(lock);
+        if (name != last) hudlog::Line("video: %s", (last = name).c_str());
         g_movie_read_ms = NowMs();
+    }
 }
 
 // dipanggil SDK pada tiap file yang dibuka game (weak, sdk/runtime/kernel/files.cpp), thread mana pun
 void NoteFileOpen(const std::string& raw) {
     std::string n = raw;
     for (char& c : n) c = c == '/' ? '\\' : char(std::toupper(static_cast<unsigned char>(c)));
+    if (EndsWith(n, "\\MOVIES\\INTRON.VP6")) g_intro_seen = true;
+    if (EndsWith(n, "\\DATA\\SAVEIMAGE.XBX")) g_title_done = true;
     bool next = g_in_match_file.load();
     if (EndsWith(n, "\\HUD\\INGAME.BIG")) next = true;
     else if (EndsWith(n, "\\PRELOADZ.BIG") || EndsWith(n, "\\HUD\\FEMAN.BIG")) next = false;
@@ -62,6 +76,8 @@ void NoteFileOpen(const std::string& raw) {
 namespace kernel {
 bool MatchFlag();
 bool MovieFlag();
+bool IntroSeen();
+bool TitleDone();
 }
 
 namespace game {
@@ -74,12 +90,14 @@ bool MoviePlaying() { return kernel::MovieFlag() || kernel::g_movie_hold.load();
 
 std::atomic<bool> g_film{false};  // 0.3.10: video layar penuh (bukan video latar menu)
 bool FilmOnScreen() { return g_film.load(); }
+bool IntroSeen() { return kernel::IntroSeen(); }
+bool TitleDone() { return kernel::TitleDone(); }
 
-// dipanggil renderer tiap present. Frame video hanya beberapa draw; layar lain jauh lebih banyak (DUGAAN: batas 4)
+// dipanggil renderer tiap present. TERUKUR (hud_diag.log): video dan logo EA BIG 5 draw per frame, layar judul 10; batas 7
 void NoteFrameDraws(unsigned draws) {
     if (kernel::MovieFlag()) kernel::g_movie_hold = true;
-    else if (draws > 4 || kernel::MatchFlag()) kernel::g_movie_hold = false;
-    g_film = MoviePlaying() && draws <= 4 && !kernel::MatchFlag();
+    else if (draws > 7 || kernel::MatchFlag()) kernel::g_movie_hold = false;
+    g_film = MoviePlaying() && draws <= 7 && !kernel::MatchFlag();
 }
 
 // trik render turunan NBA (potong render target sekunder, refleksi kubus, tabel FX, HudPhase) belum diverifikasi untuk FIFA Street 2:

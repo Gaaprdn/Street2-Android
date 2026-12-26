@@ -11,26 +11,26 @@ void SceneNoteFile(const std::string&) {}
 void SceneNoteFilmFrame() {}
 void SceneMatchEdge(bool) {}
 // 0.3.8: dari boot sampai Start pertama di layar judul, adegan = Start (tanpa tombol, sentuh di mana saja = Start).
-// Layar judul belum bisa dibaca dari game, jadi DUGAAN: judul = sesudah ada video dan tidak ada video di layar.
-// 0.3.9: judul dianggap tampil setelah 2 detik tanpa video (jeda antar video tidak dihitung).
-// Cadangan agar tidak terkunci: Start kedelapan selalu memunculkan tombol (3 terlalu cepat bila video dilewati).
+// TERUKUR (hud_diag.log): judul = sesudah intron.vp6 dan tidak ada video di layar; selesai saat saveimage.xbx dibuka.
+// Cadangan agar tidak terkunci: 20 detik tanpa video (bila nama intro berbeda), atau Start kedelapan.
 namespace {
 std::atomic<bool> g_boot{true};
-std::atomic<long long> g_movie_ms{0};  // kapan video terakhir terlihat, 0 = belum pernah
+std::atomic<long long> g_film_ms{0};  // kapan video terakhir di layar, 0 = belum pernah
 long long NowMs() {
     return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
-}
+}  // namespace
 Scene FrontScene() {
-    if (MoviePlaying()) g_movie_ms = NowMs();
-    if (InMatch()) g_boot = false;
+    if (FilmOnScreen()) g_film_ms = NowMs();
+    if (InMatch() || TitleDone()) g_boot = false;
     return g_boot ? Scene::Start : Scene::Off;
 }
 bool TitlePromptUp() {
-    const long long last = g_movie_ms.load();
-    return g_boot && last && !MoviePlaying() && NowMs() - last > 2000;
+    const long long last = g_film_ms.load();
+    if (!g_boot || !last || FilmOnScreen()) return false;
+    return NowMs() - last > (IntroSeen() ? 500 : 20000);
 }
-bool TitleTouchReady() { return true; }
+bool TitleTouchReady() { return TitlePromptUp(); }
 int MenuRow() { return 0; }
 bool TitleMaybeStuck() { return false; }
 int SubEntryRow() { return -1; }

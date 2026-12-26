@@ -179,6 +179,8 @@ bool InMatch();   // src/game/match_state.cpp, any thread: a match is loaded (th
 bool MoviePlaying();  // src/game/match_state.cpp: a .vp6 video is being read or still on screen (full screen video)
 void NoteFrameDraws(unsigned draws);  // src/game/match_state.cpp (0.3.8): render thread, at each present
 bool FilmOnScreen();  // src/game/match_state.cpp (0.3.10): a video fills the screen (SKIP button)
+bool IntroSeen();  // src/game/match_state.cpp: intron.vp6 (the film before the title) was opened
+bool TitleDone();  // src/game/match_state.cpp: the title took Start
 bool TitlePromptUp();  // src/game/scene_state.cpp (0.3.8): boot, a video has played and none is on screen
 bool InMatchFile();  // src/game/match_state.cpp (0.2.9): the match file flag alone
 bool MatchRenderTweaks();  // src/game/match_state.cpp (0.2.9): the NBA-derived render tweaks (cut targets, reflections, HUD phase); false for FIFA Street 2 until measured

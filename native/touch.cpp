@@ -2110,7 +2110,7 @@ void PressGear() {
 // 0.3.10: tombol SKIP di pojok kanan bawah selama video (x0, y0, x1, y1)
 ImVec4 SkipRect() {
     const float h = Height(), x1 = Width() - h * 0.04f, y1 = h - h * 0.04f;
-    return ImVec4(x1 - h * 0.24f, y1 - h * 0.11f, x1, y1);
+    return ImVec4(x1 - h * 0.27f, y1 - h * 0.27f * 0.403f, x1, y1);  // bentuk wl_skip
 }
 
 void FingerDown(SDL_FingerID id, float x, float y) {
@@ -2128,10 +2128,10 @@ void FingerDown(SDL_FingerID id, float x, float y) {
     }
     input::g_touch = true;
     if (!app::MenuOpen() && SceneNow() == game::Scene::Skip) {
-        // sentuhan di luar SKIP diabaikan; saat boot Start, sesudahnya A (DUGAAN: tombol yang dipakai game untuk melewati)
+        // sentuhan di luar SKIP diabaikan; SKIP = A (TERUKUR di hud_diag.log: A menghentikan intron.vp6)
         const ImVec4 r = SkipRect();
         if (x >= r.x && x <= r.z && y >= r.y && y <= r.w)
-            FeQueuePresses(game::FrontScene() == game::Scene::Start ? kBit + 4 : kAnalogA, 1);
+            FeQueuePresses(kAnalogA, 1);
         f.role = Role::None;
         g_fingers.push_back(f);
         return;
@@ -3457,10 +3457,12 @@ void Draw() {
     }
     if (!editing && !app::MenuOpen() && SceneNow() == game::Scene::Skip) {
         const ImVec4 r = SkipRect();
-        const float round = (r.w - r.y) * 0.5f;
-        dl->AddRectFilled(ImVec2(r.x, r.y), ImVec2(r.z, r.w), IM_COL32(0, 0, 0, 150), round);
-        dl->AddRect(ImVec2(r.x, r.y), ImVec2(r.z, r.w), IM_COL32(255, 255, 255, 220), round, 0, th);
-        CentredText(dl, ImVec2((r.x + r.z) * 0.5f, (r.y + r.w) * 0.5f), h * 0.05f, IM_COL32_WHITE, "SKIP");
+        const bool down = std::any_of(g_fingers.begin(), g_fingers.end(), [&](const Finger& o) {
+            return o.x >= r.x && o.x <= r.z && o.y >= r.y && o.y <= r.w;
+        });
+        if (const Art* a = SkinArt("m_skip"))  // WHITE LINE (wl_skip)
+            dl->AddImage(ImGui::GetIO().Fonts->TexID, ImVec2(r.x, r.y), ImVec2(r.z, r.w), a->uv0, a->uv1,
+                         down ? IM_COL32(180, 180, 180, 255) : IM_COL32_WHITE);
     }
     // 0.6.8: the title's hint, in place of the START pill: a slow pulse, low and centred
     if (!editing && !app::MenuOpen() && SceneNow() == game::Scene::Start && !game::TitleTextPatched() && game::TitlePromptUp()) {
