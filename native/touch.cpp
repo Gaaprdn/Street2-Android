@@ -1015,9 +1015,9 @@ bool ReplayButtonsOnly() { return NoPlayButtons() && game::ReplayHudUp(); }
 // a match: the match's own rules)
 game::Scene SceneNow() {
     if (g_editing) return game::Scene::Off;
-    if (game::FilmOnScreen()) return game::Scene::Skip;  // 0.3.10: selama video hanya tombol SKIP
     const game::Scene s = game::FrontScene();
-    if (s == game::Scene::Start) return s;  // 0.3.9: dari boot selalu tanpa tombol, apa pun setelannya
+    // dari boot selalu tanpa tombol, apa pun setelannya; SKIP hanya di video sebelum judul (intron.vp6), bukan di logo
+    if (s == game::Scene::Start) return game::FilmOnScreen() && game::IntroSeen() ? game::Scene::Skip : s;
     if (!g_scene_auto || g_match_mode.load() == 1) return game::Scene::Off;
     // XBOX: the menus and submenus (and a match's pause menu) show the whole pad; the logos, films and the title keep theirs
     if (g_xbox && (s == game::Scene::Menu || s == game::Scene::Sub)) return game::Scene::Off;

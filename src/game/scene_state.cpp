@@ -1,7 +1,6 @@
 // FIFA Street 2, tahap 1: adegan menu. Off = kontrol sentuh tampil lengkap.
 // Kode game lain dibuang; fungsi kosong supaya pemanggilnya tetap bisa dikompilasi.
 #include <atomic>
-#include <chrono>
 
 #include "common/options.h"
 #include "core/input.h"
@@ -15,20 +14,15 @@ void SceneMatchEdge(bool) {}
 // Cadangan agar tidak terkunci: 20 detik tanpa video (bila nama intro berbeda), atau Start kedelapan.
 namespace {
 std::atomic<bool> g_boot{true};
-std::atomic<long long> g_film_ms{0};  // kapan video terakhir di layar, 0 = belum pernah
-long long NowMs() {
-    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
-}
 }  // namespace
 Scene FrontScene() {
-    if (FilmOnScreen()) g_film_ms = NowMs();
     if (InMatch() || TitleDone()) g_boot = false;
     return g_boot ? Scene::Start : Scene::Off;
 }
 bool TitlePromptUp() {
-    const long long last = g_film_ms.load();
-    if (!g_boot || !last || FilmOnScreen()) return false;
-    return NowMs() - last > (IntroSeen() ? 500 : 20000);
+    const long long age = FilmAgeMs();
+    if (!g_boot || age < 0 || FilmOnScreen()) return false;
+    return age > (IntroSeen() ? 500 : 20000);
 }
 bool TitleTouchReady() { return TitlePromptUp(); }
 int MenuRow() { return 0; }
