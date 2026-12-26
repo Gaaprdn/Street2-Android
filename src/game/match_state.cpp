@@ -9,6 +9,7 @@
 // Pelajaran NBA (ROADMAP): nama file tidak selalu andal; bila log menunjukkan flag salah, ganti ke status di memori game (tahap 9).
 #include <atomic>
 #include <cctype>
+#include <chrono>
 #include <cstdint>
 #include <string>
 
@@ -19,6 +20,11 @@ namespace game { void ResetPossessionRole(); }  // src/game/possession_log.cpp
 namespace kernel {
 namespace {
 std::atomic<bool> g_in_match_file{false};
+std::atomic<long long> g_movie_read_ms{-100000};  // kapan file .vp6 terakhir dibaca
+
+long long NowMs() {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
 
 bool EndsWith(const std::string& s, const char* tail) {
     const size_t n = std::char_traits<char>::length(tail);
@@ -27,6 +33,16 @@ bool EndsWith(const std::string& s, const char* tail) {
 }  // namespace
 
 bool MatchFlag() { return g_in_match_file.load(); }
+
+// video dianggap masih diputar sampai 1,5 detik setelah bacaan terakhir (DUGAAN: game membaca .vp6 sedikit-sedikit)
+bool MovieFlag() { return !g_in_match_file.load() && NowMs() - g_movie_read_ms.load() < 1500; }
+
+void NoteMovieRead(const std::string& name) {
+    const size_t n = name.size();
+    if (n >= 4 && name[n - 4] == '.' && std::toupper(static_cast<unsigned char>(name[n - 3])) == 'V' &&
+        std::toupper(static_cast<unsigned char>(name[n - 2])) == 'P' && name[n - 1] == '6')
+        g_movie_read_ms = NowMs();
+}
 
 // dipanggil SDK pada tiap file yang dibuka game (weak, sdk/runtime/kernel/files.cpp), thread mana pun
 void NoteFileOpen(const std::string& raw) {
@@ -42,7 +58,10 @@ void NoteFileOpen(const std::string& raw) {
 }
 }  // namespace kernel
 
-namespace kernel { bool MatchFlag(); }
+namespace kernel {
+bool MatchFlag();
+bool MovieFlag();
+}
 
 namespace game {
 void NoteMatchLive(bool) {}
@@ -50,6 +69,7 @@ void NoteMatchLive(bool) {}
 bool InMatchFile() { return kernel::MatchFlag(); }
 
 bool InMatch() { return kernel::MatchFlag(); }
+bool MoviePlaying() { return kernel::MovieFlag(); }
 
 // trik render turunan NBA (potong render target sekunder, refleksi kubus, tabel FX, HudPhase) belum diverifikasi untuk FIFA Street 2:
 // tetap mati supaya menyalakan InMatch() tidak mengubah gambar 3D. Pemampatan HUD tidak lewat sini lagi (touch::HudSqueeze).

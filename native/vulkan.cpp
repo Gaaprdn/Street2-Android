@@ -106,6 +106,61 @@ float4 psmain(O i) : SV_Target {
 }
 )";
 
+// video (.vp6) mengisi layar. Layar oranye (logo EA BIG): gambar tetap 4:3, sisi kiri-kanan diisi warna tepinya.
+// Video lain: dipotong sedikit lalu direnggangkan (porsi potong lebih kecil dari porsi renggang). opts.z = bentuk layar.
+const char* kMovieHlsl = R"(
+cbuffer B : register(b1) { float4 uvrect; float4 opts; };
+Texture2D img : register(t0);
+Texture2D lut : register(t1);
+SamplerState ls : register(s0);
+SamplerState ps : register(s1);
+struct O { float4 p : SV_Position; float2 uv : TEXCOORD0; };
+O vs(uint id : SV_VertexID) {
+    O o;
+    float2 t = float2((id << 1) & 2, id & 2);
+    o.p = float4(t * float2(2, -2) + float2(-1, 1), 0, 1);
+    o.uv = uvrect.xy + t * uvrect.zw;
+    return o;
+}
+float3 At(float u, float v) { return img.SampleLevel(ls, float2(u, v), 0).rgb; }
+bool Dark(float3 c) { return max(c.r, max(c.g, c.b)) < 0.06; }
+bool Orange(float3 c) { return c.r > 0.75 && c.g > 0.2 && c.b < 0.4 && c.r - c.b > 0.5; }
+float4 psmain(O i) : SV_Target {
+    // pilar hitam bawaan game (video 4:3 di bingkai layar lebar)
+    bool pillar = true;
+    for (int a = 0; a < 5; a++) {
+        float v = 0.2 + 0.15 * a;
+        pillar = pillar && Dark(At(0.06, v)) && Dark(At(0.94, v));
+    }
+    float x0 = pillar ? 0.125 : 0.0, xw = pillar ? 0.75 : 1.0;
+    // bar hitam atas-bawah yang ada di dalam videonya
+    bool letter = true;
+    for (int b = 0; b < 5; b++) {
+        float u = x0 + xw * (0.1 + 0.2 * b);
+        letter = letter && Dark(At(u, 0.06)) && Dark(At(u, 0.94));
+    }
+    float y0 = letter ? 0.138 : 0.0, yh = letter ? 0.734 : 1.0;
+    bool orange = !letter;
+    float vs4[4] = {0.03, 0.3, 0.7, 0.97};
+    for (int k = 0; k < 4; k++)
+        orange = orange && Orange(At(x0 + xw * 0.01, vs4[k])) && Orange(At(x0 + xw * 0.99, vs4[k]));
+    float screen = opts.z;
+    float2 s = i.uv, uv;
+    if (orange) {
+        float pw = min((4.0 / 3.0) / screen, 1.0);
+        float sx = clamp((s.x - (1.0 - pw) * 0.5) / pw, 0.008, 0.992);
+        uv = float2(x0 + xw * sx, s.y);
+    } else {
+        float f = screen / ((4.0 / 3.0) / yh);        // seberapa lebih lebar layar daripada isi video
+        float crop = f > 1.0 ? pow(f, 0.4) : 1.0;     // potong 40% bagian, renggang 60%
+        uv = float2(x0 + xw * s.x, y0 + yh * (0.5 + (s.y - 0.5) / crop));
+    }
+    float3 c = At(uv.x, uv.y);
+    if (opts.x > 0) c = float3(lut.Sample(ps, float2(c.r, 0.5)).r, lut.Sample(ps, float2(c.g, 0.5)).g, lut.Sample(ps, float2(c.b, 0.5)).b);
+    return float4(c, 1);
+}
+)";
+
 // the present with the anti-aliasing (GRAPHICS QUALITY: ULTRA) or colour style the player chose: the blit's, then post.y
 // FXAA and post.z the colour style; src.xy a texel
 const char* kPresentHlsl = R"(
@@ -4346,6 +4401,16 @@ void VulkanBackend::Draw(const State& s, uint32_t prim, uint32_t start, uint32_t
         y0 = std::max(y0, int32_t(s.scissors[1] * sc));
         x1 = std::min(x1, int32_t(s.scissors[2] * sc));
         y1 = std::min(y1, int32_t(s.scissors[3] * sc));
+        // HUD layar lebar: geometri 2D dimampatkan ke tengah (HudSqueeze), jadi area potong dari game ikut dimampatkan;
+        // tepi yang menempel di sisi target tetap, sama seperti titik di shader.
+        if (c.ext[0] < 1.0f && (a.pretransformed || c.ext[1] > 0) && std::abs(size.w * 3.0f - size.h * 4.0f) < 1) {
+            auto squeeze = [&](float x) {
+                if (x > size.w * 0.004f && x < size.w * 0.996f) x = size.w * 0.5f + (x - size.w * 0.5f) * c.ext[0];
+                return int32_t(x * sc);
+            };
+            x0 = std::max(int32_t(s.viewport.x * sc), squeeze(float(s.scissors[0])));
+            x1 = std::min(int32_t((s.viewport.x + s.viewport.w) * sc), squeeze(float(s.scissors[2])));
+        }
     }
     if (sub) {
         y0 = std::max(y0, 0) + int32_t(oy);
@@ -4925,7 +4990,13 @@ void VulkanBackend::DrawFrame(Target* t, uint32_t index) {
     // FXAA and the colour style, off unless picked: the plain blit then
     uint32_t style = game::Opt().color_style;  // COLOR STYLE, 0 leaves the colours as the game draws them
     if (style != 4 && style != 5 && style != 6) style = 0;  // a style dropped in 0.1.16 saved earlier: as original
-    bool post = t && (fxaa || style);
+    const bool movie = t && game::MoviePlaying();
+    if (movie) {
+        vw = w;
+        vh = h;
+        c[6] = w / std::max(h, 1.0f);
+    }
+    bool post = !movie && t && (fxaa || style);
     if (post) {
         c[8] = 1.0f / float(std::max(frame->w, 1u));
         c[9] = 1.0f / float(std::max(frame->h, 1u));
@@ -4935,7 +5006,7 @@ void VulkanBackend::DrawFrame(Target* t, uint32_t index) {
     }
     Alloc cbuf = Constants(c, sizeof(c));
     if (!cbuf.cpu) return;
-    VkPipeline pipe = t ? FullScreenPipeline(post ? kPresentHlsl : kBlitHlsl, "psmain", swap_fmt_, VK_FORMAT_UNDEFINED, false)
+    VkPipeline pipe = t ? FullScreenPipeline(movie ? kMovieHlsl : post ? kPresentHlsl : kBlitHlsl, "psmain", swap_fmt_, VK_FORMAT_UNDEFINED, false)
                         : VK_NULL_HANDLE;
     VkDescriptorSet set = VK_NULL_HANDLE;
     if (pipe) {

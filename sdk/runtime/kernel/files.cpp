@@ -18,6 +18,8 @@ namespace kernel {
 __attribute__((weak)) void NoteFileOpen(const std::string& name);
 __attribute__((weak)) void NoteFileState(const std::string& name, int state);  // 0.2.0 Dev Fix: hudlog
 __attribute__((weak)) void NoteFileRead(const std::string& name, uint64_t pos, uint32_t len, uint32_t got);  // 0.2.0.devbug: hudlog
+// video (.vp6) sedang dibaca: dipakai tampilan video layar penuh (src/game/match_state.cpp); weak too
+__attribute__((weak)) void NoteMovieRead(const std::string& name);
 // 0.6.9: the host may change what a read has just put in the guest's buffer (src/game/text_patch.cpp); weak too
 __attribute__((weak)) void PatchRead(const std::string& xbox_name, uint8_t* data, uint32_t n, uint64_t file_pos);
 
@@ -516,6 +518,7 @@ static uint32_t Transfer(const Args& a, bool write, uint32_t pages) {
     }
     if (!write && !pages && n && PatchRead && !f->xbox.empty()) PatchRead(f->xbox, static_cast<uint8_t*>(HostPtr(buf)), n, pos);
     if (!write && NoteFileRead && g_count_calls.load(std::memory_order_relaxed) && !f->xbox.empty()) NoteFileRead(f->xbox, pos, len, n);
+    if (!write && n && NoteMovieRead && !f->xbox.empty()) NoteMovieRead(f->xbox);
     f->pos = pos + n;
     if (write && n < len) return Finish(*f, 0xC000007F, n, event, apc, apc_ctx, iosb);  // disk full
     if (!write && len && !n) return Finish(*f, kEndOfFile, 0, event, apc, apc_ctx, iosb);

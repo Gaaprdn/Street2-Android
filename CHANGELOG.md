@@ -2,9 +2,10 @@
 
 - Tulisan "Port by PrdnID" diganti "Fifa Street 2 PRDN Team (versi)"; chip versi di bawah panel dilebur ke tulisan itu.
 - Pengaturan > CREDITS: sub baru ENGINE berisi PrdnXBE.
+- Video mengisi layar: layar oranye diberi sisi oranye; video lain dipotong sedikit lalu direnggangkan.
+- Percobaan perbaikan bar skor di layar lebar: area potong (scissor) 2D ikut dimampatkan bersama HUD.
 - Mali: di bawah GRAPHICS QUALITY MAX, tekstur DXT dipakai sebagai ETC2 agar memori tekstur jauh lebih kecil.
 - Semua GPU Mali: warna pixel combiner dihitung 16-bit agar shader lebih ringan. GPU lain tidak berubah.
-- Uji bug bar skor: pemuatan aset langsung dari 0.3.3 dimatikan. Layar hitam/force close yang dulu diperbaiki bisa muncul lagi.
 
 ## 0.3.4 (belum dirilis, belum diuji di HP)
 

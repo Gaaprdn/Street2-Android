@@ -4,9 +4,12 @@
 Versi 0.2.18 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
 
 ## Riwayat
-- 2026-12-26 (0.3.5; BELUM dibuild/diuji di HP): laporan pengguna: bar skor rusak, tersangka 0.3.3. Hook LoadSync 0xF24A2
-  dimatikan (tools/game_hooks.toml); uji 16-bit Mali dibatalkan. Hubungan dengan bar BELUM terbukti. Risiko: layar hitam/SIGSEGV
-  TECNO LJ7 kembali. Perlu rekompilasi penuh.
+- 2026-12-26 (0.3.5; BELUM dibuild/diuji): permintaan pengguna: video layar penuh. Diubah: files.cpp (NoteMovieRead), match_state.cpp,
+  touch.cpp, vulkan.cpp (kMovieHlsl). DUGAAN: deteksi lewat bacaan .vp6; warna/bar dikenali dari piksel. Cek: intro, menu, adegan gelap.
+- 2026-12-26 (0.3.5; BELUM dibuild/diuji): pengguna: di INTERFACE WIDTH 16:9 bar benar, di FULL SCREEN isi bar muncul di ujung
+  yang salah. DUGAAN: scissor game tidak ikut dimampatkan. Diubah: native/vulkan.cpp (Draw). Cek: FULL SCREEN, poin > 0.
+- 2026-12-26 (0.3.5): laporan pengguna: bar di skor tim diduga bug; masih sama setelah uji hook LoadSync (versi build yang diuji
+  belum dipastikan). Hook dipasang lagi. Belum dipastikan apakah itu meter gamebreaker yang memang terisi per blok.
 - 2026-12-26 (0.3.5, versi tetap atas permintaan pengguna; BELUM dibuild/diuji di HP): permintaan pengguna: kredit jadi "Fifa Street 2 PRDN Team (versi)" (menu dan
   dialog kredit), sub ENGINE berisi PrdnXBE di Pengaturan > CREDITS. Diubah: src/common/menu.cpp, src/common/version.h,
   Street2Activity.java, strings.xml (values, values-in), CHANGELOG.md.

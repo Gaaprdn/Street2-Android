@@ -3714,6 +3714,7 @@ void StepMatchLook(int step) {
 int MyTeam() { return g_my_team.load(); }  // no lock: read on the input thread every pad poll; set once by LoadLayout
 float HudAspect() { return g_hud_aspect.load(); }
 float HudSqueeze() {
+    if (game::MoviePlaying()) return 1.0f;  // video digambar apa adanya, diisikan ke layar saat present
     const float a = game::Aspect(), h = g_hud_aspect.load();
     return a > h * 1.005f ? h / a : 1.0f;
 }  // 0.1.4: any thread (the renderer reads it every draw); set once by LoadLayout

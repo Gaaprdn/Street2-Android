@@ -51,7 +51,6 @@ call = "FcUse"
 
 
 # 0.3.3: pemuatan aset pertandingan selalu langsung (src/game/load_sync.cpp)
-# DIMATIKAN: uji bug bar skor (laporan pengguna: muncul sejak 0.3.3)
-# [[hook]]
-# at = 0x000F24A2
-# call = "LoadSync"
+[[hook]]
+at = 0x000F24A2
+call = "LoadSync"

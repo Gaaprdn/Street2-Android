@@ -176,6 +176,7 @@ void WaitWhileUnfocused();  // native/game_host.cpp: game thread, before the pre
 void WidenAspect();         // src/game/game.cpp: game thread, at each present
 void ApplyCheats();            // src/game/game.cpp: game thread, at each present
 bool InMatch();   // src/game/match_state.cpp, any thread: a match is loaded (the touch controls' match look)
+bool MoviePlaying();  // src/game/match_state.cpp: a .vp6 video is being read (full screen video)
 bool InMatchFile();  // src/game/match_state.cpp (0.2.9): the match file flag alone
 bool MatchRenderTweaks();  // src/game/match_state.cpp (0.2.9): the NBA-derived render tweaks (cut targets, reflections, HUD phase); false for FIFA Street 2 until measured
 bool ReplayHudUp();  // src/game/possession_log.cpp, any thread: the REPLAY hud (rewind X, return A) is up
