@@ -480,6 +480,7 @@ constexpr Row kTouchCustomRows[] = {
 };
 
 // LANGUAGE is the settings panel's: the game takes its own from the console's language
+constexpr int kMoreGames = -7;  // id baris Heading khusus MORE GAME (dipakai baris di bawah)
 constexpr Row kGeneralRows[] = {
     {Kind::Value, kLanguage, "LANGUAGE"},
     {Kind::Value, kAudioOutput, "AUDIO OUTPUT"},
@@ -857,7 +858,6 @@ std::string KeyText(std::string keys) {
 }
 
 // 0.3.10: MORE GAME. Daftar ditulis MoreGames.java (dari more_games.json di GitHub), satu baris "judul<TAB>tautan".
-constexpr int kMoreGames = -7;  // id baris Heading khusus
 
 void MoreGamesList() {
 #ifdef __ANDROID__
