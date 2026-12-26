@@ -1,3 +1,9 @@
+## 0.3.7 (belum dirilis, belum dibuild, belum diuji di HP)
+
+- Saat game diminimize: thread game, vblank, dan audio dijeda; jam internal diperlambat. Tujuannya mengurangi CPU di background.
+- Layar judul: video hanya SKIP, lalu TOUCH TO CONTINUE; tombol menu baru muncul setelah Start dan game masuk menu.
+  Cadangan Start ke-8 dibuang; layar judul dikunci ulang bila intro diputar lagi.
+
 ## 0.3.6 (belum dirilis, belum diuji di HP)
 
 - Percobaan perbaikan macet Amsterdam: batas tunggu GPU 5 -> 15 detik; kegagalan GPU dicatat ke `crash.log`.

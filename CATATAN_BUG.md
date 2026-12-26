@@ -4,6 +4,11 @@
 Versi 0.3.6 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
 
 ## Riwayat
+- 2026-12-27 (0.3.7, diminta pengguna; BELUM dibuild/diuji di HP): tombol muncul di judul setelah video lama. Aturan baru:
+  SKIP, lalu Start, lalu tombol hanya bila sudah masuk menu (Prime.mus dibuka). BELUM DIUJI: pemasangan baru tanpa save.
+- 2026-12-27 (0.3.7; BELUM dibuild/diuji di HP): TERUKUR (crash.log 0.3.4, TECNO LH8n, 2026-12-23 00:46): sistem mematikan
+  game di background, EXCESSIVE CPU USAGE. DUGAAN sebab: hanya game thread yang menunggu (sebelum present), thread lain jalan.
+  Diubah: thread guest menunggu di SuspendPoint, vblank dan audio dijeda, jam kernel 100 ms. Bukan perbaikan macet Amsterdam.
 - 2026-12-26 (0.3.6): macet di Amsterdam (selalu; log 0.3.4, TECNO LH8n, mt6833). TERUKUR: file stadion terbaca,
   163 tekstur diunggah seperti venue lain, lalu tidak ada frame; audio jalan, possession: DEFENSE 12 detik kemudian.
   DUGAAN: render thread/GPU berhenti sementara logika game masih jalan. Belum diperbaiki. native/main.cpp: dump semua

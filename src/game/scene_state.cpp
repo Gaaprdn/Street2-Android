@@ -2,6 +2,7 @@
 // Kode game lain dibuang; fungsi kosong supaya pemanggilnya tetap bisa dikompilasi.
 #include <atomic>
 
+#include "common/hudlog.h"
 #include "common/options.h"
 #include "core/input.h"
 
@@ -9,14 +10,25 @@ namespace game {
 void SceneNoteFile(const std::string&) {}
 void SceneNoteFilmFrame() {}
 void SceneMatchEdge(bool) {}
-// 0.3.8: dari boot sampai Start pertama di layar judul, adegan = Start (tanpa tombol, sentuh di mana saja = Start).
-// TERUKUR (hud_diag.log): judul = sesudah intron.vp6 dan tidak ada video di layar; selesai saat saveimage.xbx dibuka.
-// Cadangan agar tidak terkunci: 20 detik tanpa video (bila nama intro berbeda), atau Start kedelapan.
+// Aturan pengguna (0.3.7): video = hanya SKIP; sesudahnya TOUCH TO CONTINUE (Start); tombol menu baru muncul bila Start
+// sudah ditekan di judul DAN game sudah masuk menu. TERUKUR (hud_diag.log): Prime.mus baru dibuka sesudah Start diterima.
 namespace {
-std::atomic<bool> g_boot{true};
+std::atomic<bool> g_boot{true}, g_started{false}, g_menu{false};
+void EndBoot(const char* why) {
+    if (g_boot.exchange(false)) hudlog::Line("judul: tombol dimunculkan (%s)", why);
+}
 }  // namespace
+// musik menu dibuka
+void SceneNoteMenu() { g_menu = true; }
+// intro diputar lagi (game kembali ke awal): kunci ulang layar judul
+void SceneRearmTitle() {
+    g_started = false;
+    g_menu = false;
+    if (!g_boot.exchange(true)) hudlog::Line("judul: dikunci ulang (intron.vp6)");
+}
 Scene FrontScene() {
-    if (InMatch() || TitleDone()) g_boot = false;
+    if (InMatch()) EndBoot("pertandingan");
+    else if (g_started && g_menu) EndBoot("Start, masuk menu");
     return g_boot ? Scene::Start : Scene::Off;
 }
 bool TitlePromptUp() {
@@ -31,10 +43,9 @@ int SubEntryRow() { return -1; }
 int SceneDepth() { return 0; }
 void SceneObservePad(int port, const input::Pad& pad) {
     static bool was[4] = {};
-    static int presses = 0;
     if (port < 0 || port > 3) return;
     const bool start = pad.buttons & 0x10;
-    if (start && !was[port] && g_boot && (TitlePromptUp() || ++presses >= 8)) g_boot = false;
+    if (start && !was[port] && g_boot && TitlePromptUp()) g_started = true;
     was[port] = start;
 }
 }  // namespace game

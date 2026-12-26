@@ -21,3 +21,13 @@ void WaitWhileUnfocused() {
 }
 
 }  // namespace game
+
+namespace app {
+
+bool InForeground() { return host::Foreground(); }
+
+void WaitWhileBackgrounded() {
+    if (!host::Foreground()) host::WaitForeground();
+}
+
+}  // namespace app

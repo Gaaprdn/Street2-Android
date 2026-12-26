@@ -18,6 +18,11 @@
 
 namespace game { void ResetPossessionRole(); }  // src/game/possession_log.cpp
 
+namespace game {
+void SceneRearmTitle();  // scene_state.cpp
+void SceneNoteMenu();
+}
+
 namespace kernel {
 long long NowMs() {
     return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
@@ -61,8 +66,15 @@ void NoteMovieRead(const std::string& name) {
 void NoteFileOpen(const std::string& raw) {
     std::string n = raw;
     for (char& c : n) c = c == '/' ? '\\' : char(std::toupper(static_cast<unsigned char>(c)));
-    if (EndsWith(n, "\\MOVIES\\INTRON.VP6")) g_intro_seen = true;
+    if (EndsWith(n, "\\MOVIES\\INTRON.VP6")) {
+        g_intro_seen = true;
+        if (!g_in_match_file.load()) {
+            g_title_done = false;
+            game::SceneRearmTitle();
+        }
+    }
     if (EndsWith(n, "\\DATA\\SAVEIMAGE.XBX")) g_title_done = true;
+    if (EndsWith(n, "\\AUDIO\\PRIME.MUS")) game::SceneNoteMenu();
     bool next = g_in_match_file.load();
     if (EndsWith(n, "\\HUD\\INGAME.BIG")) next = true;
     else if (EndsWith(n, "\\PRELOADZ.BIG") || EndsWith(n, "\\HUD\\FEMAN.BIG")) next = false;

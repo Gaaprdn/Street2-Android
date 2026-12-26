@@ -15,6 +15,11 @@
 #include <pthread.h>
 #endif
 
+namespace app {
+// native/game_host.cpp: blocks while the app is in the background
+__attribute__((weak)) void WaitWhileBackgrounded() {}
+}
+
 namespace kernel {
 
 namespace {
@@ -234,7 +239,9 @@ uint32_t Suspend(Thread& t) {
 
 void SuspendPoint() {
     Thread* t = Current();
-    if (!t || t->suspend.load() <= 0) return;
+    if (!t) return;
+    app::WaitWhileBackgrounded();  // every game thread parks at its next sleep, wait or yield
+    if (t->suspend.load() <= 0) return;
     std::unique_lock<std::mutex> lock(t->apc_lock);
     t->resume_cv.wait(lock, [&] { return t->suspend.load() <= 0; });
 }

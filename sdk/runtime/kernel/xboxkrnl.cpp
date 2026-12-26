@@ -12,6 +12,7 @@
 // XC_LANGUAGE: 1 English, 2 Japanese, 3 German, 4 French, 5 Spanish, 6 Italian; a game may pick its own
 namespace app {
 __attribute__((weak)) uint32_t ConsoleLanguage() { return 1; }
+__attribute__((weak)) bool InForeground() { return true; }
 }  // namespace app
 
 namespace kernel {
@@ -117,7 +118,8 @@ void InitKernelData() {
             W32(g_tick_count_va, uint32_t(ms));
             PutSystemTime(DataAddress(120), InterruptTime());
             PutSystemTime(DataAddress(154), uint64_t(Now100ns()));
-            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            // 1 ms in front; slower in the background (not stopped: a game loop may still poll the tick count)
+            std::this_thread::sleep_for(std::chrono::milliseconds(app::InForeground() ? 1 : 100));
         }
     }).detach();
 }

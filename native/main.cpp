@@ -33,6 +33,7 @@
 #include <toml++/toml.hpp>
 
 #include "app/app.h"
+#include "audio/output.h"
 #include "build_info.h"
 #include "common/aspect.h"
 #include "common/frame_beat.h"
@@ -217,6 +218,7 @@ void SetForeground(bool on) {
         g_foreground = on;
     }
     g_foreground_cv.notify_all();
+    audio::SetPaused(!on);  // here too: a stuck or loading game thread never reaches its own pause
     LOGI("app: %s", on ? "in front" : "in the background");
 }
 

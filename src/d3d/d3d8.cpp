@@ -28,6 +28,7 @@
 #include "gpu/backend.h"
 #include "gpu/texture.h"
 #include "gpu/vertex.h"
+#include "host.h"
 #include "xdk/d3d8.h"
 #include "xdk/hle.h"
 #include "xdk/layout.h"
@@ -479,7 +480,7 @@ void VerticalBlank(X86Context& ctx) {
     auto next = clock::now();
     for (;;) {
         // films pace on the count: it stands still through a focus pause
-        while (game::g_focus_paused) {
+        while (game::g_focus_paused || !host::Foreground()) {
             std::this_thread::sleep_for(std::chrono::milliseconds(20));
             next = clock::now();
         }
