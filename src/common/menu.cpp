@@ -188,7 +188,7 @@ int StepRange(int value, int lo, int hi, int inc, int step) {
 
 // 0.1.6: the player's mockup (tools/panel_art.py): its size, and every place and text size below in its pixels
 constexpr float kArtW = 1344.0f, kArtH = 756.0f;
-constexpr float kRowText = 33.6f, kTabText = 31.8f, kButtonText = 33.5f, kCreditText = 40.4f, kVersionText = 38.5f;
+constexpr float kRowText = 33.6f, kTabText = 31.8f, kButtonText = 33.5f, kCreditText = 40.4f;
 constexpr float kRowH = 36.0f, kRowGap = 7.67f, kRowLeft = 104.0f, kRowRight = 1225.0f, kArrowW = 38.0f, kArrowsLeft = 858.0f;
 // 2026-12-18 (the player's screenshot): the dark glass theme drawn in code: grey panel, white tab pill with a red open tab,
 // hairlines between rows, red Defaults. No picture sheet any more (set_bg, set_parts are unused).
@@ -519,7 +519,7 @@ const char* const kCreditNames[] = {"N Yoga P", "TGP482", "SDL, glslang, toml++,
                                     // the contributors
                                     "Rangga Casper",
                                     APP_VERSION_FULL,
-                                    "Claude", "GitHub", "Gemini", "PrdnID"};
+                                    "Claude", "GitHub", "Gemini", "PrdnID", "PrdnXBE"};
 
 // a page of its own: who made the port and who contributed; no links
 constexpr Row kCreditRows[] = {
@@ -530,6 +530,8 @@ constexpr Row kCreditRows[] = {
     {Kind::Info, 2, "LIBRARIES"},
     {Kind::Info, 3, "XBOX REFERENCES"},
     {Kind::Info, 5, "VERSION"},
+    {Kind::Heading, -1, "ENGINE"},
+    {Kind::Info, 10, "DIBUAT DENGAN"},
     {Kind::Heading, -1, "CONTRIBUTORS"},
     {Kind::Info, 6, "CODING ASSISTANT"},
     {Kind::Info, 7, "BUILD & RELEASE"},
@@ -1265,17 +1267,8 @@ void DrawFooter() {
     if (g_capture >= 0) hint = "Press a key or mouse button to bind, Escape cancels";
     else if (g_pad_capture >= 0) hint = "Press a button on the controller to bind, wait 5 seconds to cancel";
     ArtText(114, 536, 26, ImGui::GetColorU32(kDim), Ui(hint, false).c_str(), false);
-    ArtText(114, 579, kCreditText, IM_COL32(150, 152, 162, 255), "Port by", false);
-    ArtText(114 + TextWidth("Port by ", kCreditText) / g_art_s, 579, kCreditText, IM_COL32(244, 244, 246, 255), "PrdnID", false);
-    {
-        // the version in a dark red chip, after the credit
-        const float cx0 = 114 + TextWidth("Port by PrdnID", kCreditText) / g_art_s + 22;
-        const char* vt = "v" APP_VERSION_FULL;
-        float vs = kVersionText;
-        const float vw = TextWidth(vt, vs) / g_art_s, chip_w = std::max(117.0f, vw + 34);
-        ImGui::GetWindowDrawList()->AddRectFilled(At(cx0, 556), At(cx0 + chip_w, 600), IM_COL32(82, 36, 44, 255), 22 * g_art_s);
-        ArtText(cx0 + chip_w * 0.5f, 579, vs, IM_COL32(236, 100, 112, 255), vt, true);
-    }
+    // judul port beserta nomor versinya (menggantikan "Port by PrdnID" dan chip versi)
+    ArtText(114, 579, kCreditText, IM_COL32(244, 244, 246, 255), "Fifa Street 2 PRDN Team (" APP_VERSION_FULL ")", false);
     ImDrawList* dl = ImGui::GetWindowDrawList();
     ImGui::SetCursorScreenPos(At(860, 557));
     if (ImGui::InvisibleButton("##accept", ImVec2(171 * g_art_s, 41 * g_art_s))) ToggleMenu();

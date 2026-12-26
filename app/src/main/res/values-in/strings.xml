@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Indonesian (Android's "in" covers id too) -->
 <resources>
-    <string name="port_credit">Port oleh PrdnID</string>
+    <string name="port_credit">Fifa Street 2 PRDN Team (%1$s)</string>
     <string name="credits">Kredit</string>
     <string name="credits_contributors">Kontributor: Rangga Casper</string>
     <string name="close">Tutup</string>

@@ -266,9 +266,14 @@ public class Street2Activity extends SDLActivity {
     public void showCredits() {
         runOnUiThread(() -> {
             if (isFinishing() || (dialog != null && dialog.isShowing())) return;
+            String version = "";
+            try {
+                version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            } catch (PackageManager.NameNotFoundException ignored) {
+            }
             dialog = new StreetScreen(this)
                     .title(getString(R.string.credits))
-                    .text(getString(R.string.port_credit) + "\n" + getString(R.string.credits_contributors))
+                    .text(getString(R.string.port_credit, version) + "\n" + getString(R.string.credits_contributors))
                     .primary(getString(R.string.close), 0, null)
                     .show();
         });

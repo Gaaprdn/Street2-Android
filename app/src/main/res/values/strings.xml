@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Street2</string>
-    <string name="port_credit">Port by PrdnID</string>
+    <string name="port_credit">Fifa Street 2 PRDN Team (%1$s)</string>
     <string name="credits">Credits</string>
     <string name="credits_contributors">Contributor: Rangga Casper</string>
     <string name="close">Close</string>

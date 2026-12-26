@@ -4,6 +4,12 @@
 Versi 0.2.18 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
 
 ## Riwayat
+- 2026-12-26 (0.3.5; BELUM dibuild/diuji di HP): laporan pengguna: bar skor rusak, tersangka 0.3.3. Hook LoadSync 0xF24A2
+  dimatikan (tools/game_hooks.toml); uji 16-bit Mali dibatalkan. Hubungan dengan bar BELUM terbukti. Risiko: layar hitam/SIGSEGV
+  TECNO LJ7 kembali. Perlu rekompilasi penuh.
+- 2026-12-26 (0.3.5, versi tetap atas permintaan pengguna; BELUM dibuild/diuji di HP): permintaan pengguna: kredit jadi "Fifa Street 2 PRDN Team (versi)" (menu dan
+  dialog kredit), sub ENGINE berisi PrdnXBE di Pengaturan > CREDITS. Diubah: src/common/menu.cpp, src/common/version.h,
+  Street2Activity.java, strings.xml (values, values-in), CHANGELOG.md.
 - 2026-12-26 (0.3.6; BELUM dibuild/diuji di HP): permintaan pengguna: DXT ke ETC2 untuk Mali (native/etc2.h, vendorID 0x13B5,
   di bawah MAX, bukan tekstur 3D). Terukur di PC (1 core): blok hasil encoder didekode dengan Mesa GLES, alpha 0/255 tetap
   persis, PSNR 35-42 dB pada gambar uji halus; 512x512 sekitar 50-75 ms tanpa mip. Belum diverifikasi: build Android, waktu di
