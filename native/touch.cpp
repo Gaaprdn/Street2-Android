@@ -1131,6 +1131,7 @@ Art g_art[] = {{"a", 1.0f},     {"b", 1.0f},     {"x", 1.0f},          {"y", 1.0
                {"wl_l", 0.4776f}, {"wl_r", 0.4776f}, {"wl_l2", 0.4378f}, {"wl_r2", 0.4378f}, {"wl_l3", 1.0f}, {"wl_r3", 1.0f},
                // 2026-12-18: START outside a match (the Xbox menu icon) and SELECT (the Xbox view icon), tools/whiteline_pad_icons.py
                {"wl_start_x", 1.0f}, {"wl_select", 1.0f},
+               {"touch_continue", 0.1164f},  // tulisan TOUCH TO CONTINUE di layar judul
                // 0.2.7: THEME CUSTOM, cut from the player's one picture by the activity (importTheme); read from custom_theme/ in the
                // settings folder, not the APK (LoadArt). Missing files simply leave these unloaded
                {"cl_a", 1.0f}, {"cl_b", 1.0f}, {"cl_x", 1.0f}, {"cl_y", 1.0f},
@@ -3467,11 +3468,13 @@ void Draw() {
     // 0.6.8: the title's hint, in place of the START pill: a slow pulse, low and centred
     if (!editing && !app::MenuOpen() && SceneNow() == game::Scene::Start && !game::TitleTextPatched() && game::TitlePromptUp()) {
         const float pulse = 0.65f + 0.35f * std::sin(float(NowMs() % 2000) / 2000.0f * 6.2831853f);
-        const ImU32 shadow = IM_COL32(0, 0, 0, int(160 * pulse)), white = IM_COL32(255, 255, 255, int(255 * pulse));
-        const std::string text = "TOUCH TO CONTINUE";  // permintaan pengguna: tidak diterjemahkan
-        const ImVec2 at(Width() / 2, h * 0.88f);
-        CentredText(dl, ImVec2(at.x + th, at.y + th), h * 0.05f, shadow, text.c_str());
-        CentredText(dl, at, h * 0.05f, white, text.c_str());
+        // gambar teks berfont mirip bawaan game (Saira Condensed Bold, OFL), di atas tulisan copyright
+        if (const Art* a = FindArt("touch_continue")) {
+            const float th2 = h * 59.0f / 1080.0f, tw = th2 / a->aspect;  // ukuran asli pada layar 1080
+            const ImVec2 at(Width() / 2, h * 0.775f);
+            dl->AddImage(ImGui::GetIO().Fonts->TexID, ImVec2(at.x - tw / 2, at.y - th2 / 2), ImVec2(at.x + tw / 2, at.y + th2 / 2),
+                         a->uv0, a->uv1, IM_COL32(255, 255, 255, int(255 * pulse)));
+        }
     }
     if (MenuStripsShown()) {  // 0.6.46
         DrawStrip(dl, "h_select", true);
@@ -3744,7 +3747,7 @@ void StepMatchLook(int step) {
 int MyTeam() { return g_my_team.load(); }  // no lock: read on the input thread every pad poll; set once by LoadLayout
 float HudAspect() { return g_hud_aspect.load(); }
 float HudSqueeze() {
-    if (game::MoviePlaying()) return 1.0f;  // video digambar apa adanya, diisikan ke layar saat present
+    if (game::FilmOnScreen()) return 1.0f;  // video digambar apa adanya, diisikan ke layar saat present
     const float a = game::Aspect(), h = g_hud_aspect.load();
     return a > h * 1.005f ? h / a : 1.0f;
 }  // 0.1.4: any thread (the renderer reads it every draw); set once by LoadLayout

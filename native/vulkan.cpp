@@ -4996,7 +4996,7 @@ void VulkanBackend::DrawFrame(Target* t, uint32_t index) {
     if (style != 4 && style != 5 && style != 6) style = 0;  // a style dropped in 0.1.16 saved earlier: as original
     game::NoteFrameDraws(frame_draws_);
     frame_draws_ = 0;
-    const bool movie = t && game::MoviePlaying();
+    const bool movie = t && game::FilmOnScreen();  // bukan MoviePlaying: judul sempat ikut diperbesar
     if (movie) {
         vw = w;
         vh = h;

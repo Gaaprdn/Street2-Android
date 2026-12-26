@@ -4,6 +4,9 @@
 Versi 0.3.5 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
 
 ## Riwayat
+- 2026-12-26 (0.3.5; BELUM dibuild/diuji di HP): hud_diag.log: intro, judul, Start, saveimage.xbx berjalan. Judul sempat
+  diperbesar 1,23x (diperlakukan sebagai video selama 1,5 detik); present dan pemampatan kini memakai FilmOnScreen.
+  TOUCH TO CONTINUE jadi gambar (touch_continue.png) di atas copyright.
 - 2026-12-26 (0.3.5; BELUM dibuild/diuji di HP): TOUCH TO CONTINUE tidak muncul karena waktu video hanya dicatat di
   FrontScene, yang tidak dipanggil selama video. Kini dicatat di NoteFrameDraws. SKIP hanya pada intron.vp6 saat boot.
 - 2026-12-26 (0.3.5; BELUM dibuild/diuji di HP): TERUKUR dari hud_diag.log pengguna: video/EA BIG 5 draw per frame (batas
