@@ -480,7 +480,6 @@ constexpr Row kTouchCustomRows[] = {
 };
 
 // LANGUAGE is the settings panel's: the game takes its own from the console's language
-constexpr int kMoreGames = -7;  // id baris Heading khusus MORE GAME (dipakai baris di bawah)
 constexpr Row kGeneralRows[] = {
     {Kind::Value, kLanguage, "LANGUAGE"},
     {Kind::Value, kAudioOutput, "AUDIO OUTPUT"},
@@ -488,7 +487,6 @@ constexpr Row kGeneralRows[] = {
     // devbug40 (the player's request): update check and bug report in the settings (the report is put together automatically)
     {Kind::Link, kCheckUpdates, "CHECK UPDATE"},
     {Kind::Link, kReportBug, "REPORT BUG"},
-    {Kind::Heading, kMoreGames, "MORE GAME"},
 };
 
 // 0.2.6: the same page with the developer rows, shown once developer mode is on (10 taps on \"N Yoga P\" in CREDITS)
@@ -497,7 +495,6 @@ constexpr Row kGeneralDevRows[] = {
     {Kind::Value, kAudioOutput, "AUDIO OUTPUT"},
     {Kind::Link, kCheckUpdates, "CHECK UPDATE"},
     {Kind::Link, kReportBug, "REPORT BUG"},
-    {Kind::Heading, kMoreGames, "MORE GAME"},
     {Kind::Heading, -1, "DEVELOPER"},
     {Kind::Value, kGpuLog, "GPU LOG"},
     {Kind::Value, kPerfLog, "PERFORMANCE LOG"},
@@ -857,35 +854,8 @@ std::string KeyText(std::string keys) {
     return keys;
 }
 
-// 0.3.10: MORE GAME. Daftar ditulis MoreGames.java (dari more_games.json di GitHub), satu baris "judul<TAB>tautan".
-
-void MoreGamesList() {
-#ifdef __ANDROID__
-    static std::vector<std::pair<std::string, std::string>> games;
-    static std::chrono::steady_clock::time_point read_at{};
-    const auto now = std::chrono::steady_clock::now();
-    if (now - read_at > std::chrono::seconds(3)) {
-        read_at = now;
-        games.clear();
-        const char* dir = SDL_GetAndroidInternalStoragePath();
-        std::ifstream in(std::string(dir ? dir : "") + "/more_games.tsv");
-        for (std::string line; std::getline(in, line);) {
-            const size_t tab = line.find('\t');
-            if (tab != std::string::npos) games.emplace_back(line.substr(0, tab), line.substr(tab + 1));
-        }
-    }
-    if (games.empty()) return;
-    Section("MORE GAME");
-    for (size_t i = 0; i < games.size(); i++) {
-        ImGui::PushID(int(i));
-        if (ImGui::Button(games[i].first.c_str(), ImVec2(ImGui::GetContentRegionAvail().x, 0))) SDL_OpenURL(games[i].second.c_str());
-        ImGui::PopID();
-    }
-#endif
-}
-
 // as options_menu.cpp's captions
-const char* const kPages[] = {"GRAPHICS", "TOUCH CONTROLS", "GENERAL", "KEYBOARD", "GAMEPAD", "CREDITS", "CHEATS"};
+const char* const kPages[] = {"GRAPHICS", "TOUCH CONTROLS", "GENERAL", "KEYBOARD", "GAMEPAD", "CREDITS", "CHEATS", "MORE GAMES"};
 constexpr int kSettingsPage = 0;
 constexpr int kTouchPage = 1;
 constexpr int kGeneralPage = 2;
@@ -893,9 +863,10 @@ constexpr int kKeyboardPage = 3;
 constexpr int kControllerPage = 4;
 constexpr int kCreditsPage = 5;
 constexpr int kCheatsPage = 6;
+constexpr int kMorePage = 7;
 
 void RestoreDefaults(int page) {
-    if (page == kCreditsPage) return;  // nothing to reset
+    if (page == kCreditsPage || page == kMorePage) return;  // nothing to reset
     game::Options& o = game::Opt();
     if (page == kCheatsPage) {
         game::Options none;
@@ -1074,6 +1045,80 @@ void TelegramNote() {
     ImGui::Dummy(ImVec2(before + link, h));
 }
 
+// MORE GAMES: daftar dari more_games.json di GitHub (ditulis MoreGames.java sebagai "judul<TAB>tautan").
+// Belum ada daftar (offline / pertama kali): pakai daftar bawaan.
+using GameList = std::vector<std::pair<std::string, std::string>>;
+
+const GameList& Games() {
+    static GameList games;
+    static std::chrono::steady_clock::time_point read_at{};
+    const auto now = std::chrono::steady_clock::now();
+    if (!games.empty() && now - read_at <= std::chrono::seconds(3)) return games;
+    read_at = now;
+    games.clear();
+#ifdef __ANDROID__
+    const char* dir = SDL_GetAndroidInternalStoragePath();
+    std::ifstream in(std::string(dir ? dir : "") + "/more_games.tsv");
+    for (std::string line; std::getline(in, line);) {
+        const size_t tab = line.find('\t');
+        if (tab != std::string::npos) games.emplace_back(line.substr(0, tab), line.substr(tab + 1));
+    }
+#endif
+    if (games.empty())
+        games = {{"Fifa Street", "https://github.com/PrdnID/Street1-Android"},
+                 {"NBA Street V3", "https://github.com/PrdnID/NSV3-Android"}};
+    return games;
+}
+
+// tombol pil berikon; github = garis tepi dengan ikon kode, selain itu biru dengan ikon pesawat kertas
+bool PillButton(const char* id, const char* label, bool github, float x, float y, float w, float h) {
+    ImGui::SetCursorPos(ImVec2(x, y));
+    const ImVec2 p = ImGui::GetCursorScreenPos();
+    const bool pressed = ImGui::InvisibleButton(id, ImVec2(w, h));
+    const bool down = ImGui::IsItemActive();
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const ImVec2 min(p.x, p.y + h * 0.08f), max(p.x + w, p.y + h * 0.92f);
+    const float round = (max.y - min.y) * 0.5f, line = std::max(1.5f, 2 * g_art_s);
+    if (github) {
+        if (down) dl->AddRectFilled(min, max, IM_COL32(255, 255, 255, 40), round);
+        dl->AddRect(min, max, IM_COL32(150, 150, 158, 255), round, 0, line);
+    } else {
+        dl->AddRectFilled(min, max, down ? IM_COL32(22, 122, 180, 255) : IM_COL32(34, 158, 217, 255), round);
+    }
+    const float size = ImGui::GetFontSize() * 0.82f, icon = size * 0.9f, gap = size * 0.3f;
+    const ImVec2 text = ImGui::GetFont()->CalcTextSizeA(size, FLT_MAX, 0.0f, label);
+    const float left = p.x + (w - icon - gap - text.x) * 0.5f, cy = p.y + h * 0.5f, k = icon * 0.5f;
+    const float cx = left + k;
+    if (github) {
+        dl->AddLine(ImVec2(cx - k * 0.4f, cy - k * 0.7f), ImVec2(cx - k, cy), IM_COL32_WHITE, line);
+        dl->AddLine(ImVec2(cx - k, cy), ImVec2(cx - k * 0.4f, cy + k * 0.7f), IM_COL32_WHITE, line);
+        dl->AddLine(ImVec2(cx + k * 0.4f, cy - k * 0.7f), ImVec2(cx + k, cy), IM_COL32_WHITE, line);
+        dl->AddLine(ImVec2(cx + k, cy), ImVec2(cx + k * 0.4f, cy + k * 0.7f), IM_COL32_WHITE, line);
+    } else {
+        dl->AddTriangleFilled(ImVec2(cx - k, cy - k * 0.1f), ImVec2(cx + k, cy - k * 0.8f), ImVec2(cx - k * 0.1f, cy + k * 0.2f), IM_COL32_WHITE);
+        dl->AddTriangleFilled(ImVec2(cx - k * 0.1f, cy + k * 0.2f), ImVec2(cx + k, cy - k * 0.8f), ImVec2(cx + k * 0.5f, cy + k * 0.8f), IM_COL32_WHITE);
+    }
+    dl->AddText(ImGui::GetFont(), size, ImVec2(left + icon + gap, cy - size * 0.49f), IM_COL32_WHITE, label);
+    return pressed;
+}
+
+void DrawMoreGames() {
+    const GameList& games = Games();
+    for (size_t i = 0; i < games.size(); i++) {
+        std::string title = games[i].first;
+        for (char& c : title) c = char(std::toupper(uint8_t(c)));
+        const RowBox box = MeasureRow();
+        RowLabel(box, title.c_str());
+        const float w = 152 * g_art_s, gap = 12 * g_art_s;
+        const float x = box.row_x + box.row_w - w * 2 - gap - 2 * g_art_s;
+        ImGui::PushID(int(i));
+        if (PillButton("##github", "GITHUB", true, x, box.row_y, w, box.row_h)) SDL_OpenURL(games[i].second.c_str());
+        if (PillButton("##telegram", "TELEGRAM", false, x + w + gap, box.row_y, w, box.row_h)) SDL_OpenURL(kTelegramUrl);
+        ImGui::PopID();
+        EndRow(box);
+    }
+}
+
 void LinkRow(const Row& r) {
     // 0.2.6: check update and report bug are rows like the others (dark bar, label left, button right)
     const bool labelled = r.id == kCheckUpdates || r.id == kReportBug || r.id == kCheatOpen;
@@ -1196,13 +1241,16 @@ void PadRow(const Row& r) {
 }
 
 void DrawRows(int page) {
+    if (page == kMorePage) {
+        DrawMoreGames();
+        return;
+    }
     size_t count = 0;
     const Row* list = rows::Page(page, &count);
     for (size_t i = 0; i < count; i++) {
         const Row& r = list[i];
         if (r.kind == Kind::Heading) {
             if (r.id == kCheatNote) TelegramNote();
-            else if (r.id == kMoreGames) MoreGamesList();
             else if (i) Section(r.label);  // 0.6.48: the first heading is the tab's own, left out as in the picture
         }
         else if (r.kind == Kind::Value) ValueRow(r);
@@ -1221,14 +1269,16 @@ void Defaults() {
 
 bool g_music_tab = false;
 
+const char* TabName(int page) { return page == kTouchPage ? "CONTROLS" : kPages[page]; }
+
 // the panel's pages, one plate each in a line, the open one red
 void DrawTitle() {
-    constexpr int kShown = kCheatsPage + 1;  // 0.2.9: GRAPHICS to CHEATS
+    constexpr int kShown = kMorePage + 1;  // GRAPHICS to MORE GAMES
     float x = 117;
     {  // the white pill behind all the tabs
         float total = 0;
         for (int i = 0; i < kShown; i++)
-            if (i != kKeyboardPage) total += TextWidth(Ui(kPages[i]).c_str(), kTabText) / g_art_s + 33 + 13.5f;
+            if (i != kKeyboardPage) total += TextWidth(Ui(TabName(i)).c_str(), kTabText) / g_art_s + 33 + 13.5f;
         total -= 13.5f;
         ImGui::GetWindowDrawList()->AddRectFilled(At(x - 10, 74), At(x + total + 10, 128), IM_COL32(250, 250, 252, 255), 27 * g_art_s);
     }
@@ -1244,7 +1294,7 @@ void DrawTitle() {
     };
     for (int i = 0; i < kShown; i++) {
         if (i == kKeyboardPage) continue;  // 0.6.26: never asked for; no tab. .devbug39: the GAMEPAD tab is back (the player's request: map the gamepad)
-        if (tab(kPages[i], !g_music_tab && g_page == i)) {
+        if (tab(TabName(i), !g_music_tab && g_page == i)) {
             g_music_tab = false;
             g_page = i;
             g_capture = -1;
@@ -1524,6 +1574,10 @@ const rows::Row* rows::Page(int page, size_t* count) {
     if (page == kCheatsPage) {
         *count = std::size(kCheatRows);
         return kCheatRows;
+    }
+    if (page == kMorePage) {  // digambar sendiri (DrawMoreGames)
+        *count = 0;
+        return nullptr;
     }
     if (page == kSettingsPage && game::Opt().graphics_quality >= game::kQualityCustom) {
         *count = std::size(kGraphicsCustomRows);

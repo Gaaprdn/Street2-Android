@@ -1,7 +1,7 @@
 ## 0.3.5 (belum dirilis, belum diuji di HP)
 
 - Tombol SKIP di pojok kanan bawah saat video; tombol lain disembunyikan.
-- Pengaturan > GENERAL: MORE GAME, judul dan tautan dari `more_games.json` di GitHub.
+- Pengaturan: tab MORE GAMES (tombol GITHUB dan TELEGRAM per game), daftar dari `more_games.json` di GitHub. Tab TOUCH CONTROLS jadi CONTROLS.
 - Dari boot sampai judul dilewati tidak ada tombol sama sekali, termasuk gear dan tombol atas.
 - Mengetuk untuk melewati video tidak lagi cepat memunculkan tombol.
 - Video pembuka tetap mengisi layar sampai selesai tampil (tidak kembali ke 4:3).

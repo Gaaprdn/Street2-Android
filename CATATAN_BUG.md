@@ -4,6 +4,8 @@
 Versi 0.3.5 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
 
 ## Riwayat
+- 2026-12-26 (0.3.5; BELUM dibuild/diuji di HP): MORE GAME pindah dari GENERAL ke tab MORE GAMES (screenshot pengguna):
+  baris judul + GITHUB + TELEGRAM (t.me/PrdnID). Diubah: menu.cpp, more_games.json.
 - 2026-12-26 (0.3.5; BELUM dibuild/diuji di HP): hud_diag.log: intro, judul, Start, saveimage.xbx berjalan. Judul sempat
   diperbesar 1,23x (diperlakukan sebagai video selama 1,5 detik); present dan pemampatan kini memakai FilmOnScreen.
   TOUCH TO CONTINUE jadi gambar (touch_continue.png) di atas copyright.
