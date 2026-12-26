@@ -848,6 +848,7 @@ uint64_t Take(std::atomic<uint64_t>& v) { return v.exchange(0); }
 struct SwapPerf {
     PerfClock::time_point start = PerfClock::now(), last = start;
     uint64_t frames = 0, worst_ns = 0, slow = 0, gpu_wait_ns = 0, pace_ns = 0;
+    uint32_t vblank0 = 0;  // hitungan vblank di awal detik ini
 };
 SwapPerf g_swap_perf;
 
@@ -1085,6 +1086,7 @@ void ArmPerf() {
                                      &c.draws, &c.submits, &c.passes, &c.pass_px})
         Take(*v);
     g_swap_perf = SwapPerf{};
+    g_swap_perf.vblank0 = Dev(XDK_CDevice_VBlankCount);
     // the detail's own state starts here too, and the threads' baseline for their CPU shares
     g_detail = PerfDetail{};
     g_detail.title_cpu_prev = gpu::ThreadCpuNs();
@@ -1155,8 +1157,13 @@ void LogPerf(uint64_t gpu_wait_ns, uint64_t pace_ns) {
          Ms(acquire, n), Ms(gpu_ns, n), double(draws) / double(n), double(submits) / double(n),
          double(passes) / double(n), double(pass_px) / 1e6 / double(n), host::CpuLoad(), host::GpuLoad(),
          host::CpuTemp(), host::GpuTemp(), host::BatteryTemp());
+    // kecepatan game (ROADMAP_FPS): vblank tiruan per detik dan per frame tampil
+    const uint32_t blanks = Dev(XDK_CDevice_VBlankCount) - p.vblank0;
+    LOGR("perf: speed | cap %u | %.1f frames/s | %.1f vblank/s | %.2f vblank/frame", unsigned(app::Get().fps_cap),
+         double(n) * 1e9 / double(total_ns), double(blanks) * 1e9 / double(total_ns), double(blanks) / double(n));
     LogPerfDetail(n, total_ns);
     p = SwapPerf{};
+    p.vblank0 = Dev(XDK_CDevice_VBlankCount);
     p.start = p.last = now;
 }
 }  // namespace

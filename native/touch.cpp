@@ -1014,8 +1014,11 @@ bool ReplayButtonsOnly() { return NoPlayButtons() && game::ReplayHudUp(); }
 // MENU BUTTONS AUTO: the front end's scene, Off when none applies (the editor, MENU BUTTONS = ALL, MATCH LAYOUT forced ON,
 // a match: the match's own rules)
 game::Scene SceneNow() {
-    if (g_editing || !g_scene_auto || g_match_mode.load() == 1) return game::Scene::Off;
+    if (g_editing) return game::Scene::Off;
+    if (game::FilmOnScreen()) return game::Scene::Skip;  // 0.3.10: selama video hanya tombol SKIP
     const game::Scene s = game::FrontScene();
+    if (s == game::Scene::Start) return s;  // 0.3.9: dari boot selalu tanpa tombol, apa pun setelannya
+    if (!g_scene_auto || g_match_mode.load() == 1) return game::Scene::Off;
     // XBOX: the menus and submenus (and a match's pause menu) show the whole pad; the logos, films and the title keep theirs
     if (g_xbox && (s == game::Scene::Menu || s == game::Scene::Sub)) return game::Scene::Off;
     return s;
@@ -1048,6 +1051,9 @@ bool ButtonShown(size_t i) {
     const Button& b = kButtons[i];
     // no car to reset
     if (b.press == kResetCar) return false;
+    // 0.3.9 (permintaan pengguna): sebelum judul dilewati tidak ada tombol sama sekali, termasuk gear dan tombol atas
+    if (!g_editing && SceneNow() == game::Scene::Start) return false;
+    if (!g_editing && SceneNow() == game::Scene::Skip) return false;  // 0.3.10: video: hanya SKIP
     if (g_editing) {
         if (MenuPreview()) return FeDpad(i) || (b.press >= kAnalogA && b.press <= kAnalogY) || MenuExtra(i);  // MENU: D-pad, A B X Y menu (0.1.10), L R L2 R2 L3 R3 (0.1.24)
         // XBOX: the full controller, including BLACK and WHITE; the gear outside a match stands where kMatch puts it
@@ -2101,6 +2107,12 @@ void PressGear() {
     }
 }
 
+// 0.3.10: tombol SKIP di pojok kanan bawah selama video (x0, y0, x1, y1)
+ImVec4 SkipRect() {
+    const float h = Height(), x1 = Width() - h * 0.04f, y1 = h - h * 0.04f;
+    return ImVec4(x1 - h * 0.24f, y1 - h * 0.11f, x1, y1);
+}
+
 void FingerDown(SDL_FingerID id, float x, float y) {
     // Android gives a new finger the id of one lifted: one still here lost its lift, and kept, it would move with the
     // new finger (a stick pushed by a touch on the other side)
@@ -2115,6 +2127,15 @@ void FingerDown(SDL_FingerID id, float x, float y) {
         return;
     }
     input::g_touch = true;
+    if (!app::MenuOpen() && SceneNow() == game::Scene::Skip) {
+        // sentuhan di luar SKIP diabaikan; saat boot Start, sesudahnya A (DUGAAN: tombol yang dipakai game untuk melewati)
+        const ImVec4 r = SkipRect();
+        if (x >= r.x && x <= r.z && y >= r.y && y <= r.w)
+            FeQueuePresses(game::FrontScene() == game::Scene::Start ? kBit + 4 : kAnalogA, 1);
+        f.role = Role::None;
+        g_fingers.push_back(f);
+        return;
+    }
     size_t b = HitButton(x, y);
     if (b < kButtonCount) {
         f.role = Role::Button;
@@ -3434,11 +3455,18 @@ void Draw() {
         CentredText(dl, ImVec2(at.x + th, at.y + th), size, IM_COL32(0, 0, 0, 190), text.c_str());
         CentredText(dl, at, size, IM_COL32(255, 200, 60, 255), text.c_str());
     }
+    if (!editing && !app::MenuOpen() && SceneNow() == game::Scene::Skip) {
+        const ImVec4 r = SkipRect();
+        const float round = (r.w - r.y) * 0.5f;
+        dl->AddRectFilled(ImVec2(r.x, r.y), ImVec2(r.z, r.w), IM_COL32(0, 0, 0, 150), round);
+        dl->AddRect(ImVec2(r.x, r.y), ImVec2(r.z, r.w), IM_COL32(255, 255, 255, 220), round, 0, th);
+        CentredText(dl, ImVec2((r.x + r.z) * 0.5f, (r.y + r.w) * 0.5f), h * 0.05f, IM_COL32_WHITE, "SKIP");
+    }
     // 0.6.8: the title's hint, in place of the START pill: a slow pulse, low and centred
-    if (!editing && !app::MenuOpen() && SceneNow() == game::Scene::Start && !game::TitleTextPatched() && game::TitleTouchReady()) {
+    if (!editing && !app::MenuOpen() && SceneNow() == game::Scene::Start && !game::TitleTextPatched() && game::TitlePromptUp()) {
         const float pulse = 0.65f + 0.35f * std::sin(float(NowMs() % 2000) / 2000.0f * 6.2831853f);
         const ImU32 shadow = IM_COL32(0, 0, 0, int(160 * pulse)), white = IM_COL32(255, 255, 255, int(255 * pulse));
-        const std::string text = app::Ui("TOUCH TO CONTINUE");
+        const std::string text = "TOUCH TO CONTINUE";  // permintaan pengguna: tidak diterjemahkan
         const ImVec2 at(Width() / 2, h * 0.88f);
         CentredText(dl, ImVec2(at.x + th, at.y + th), h * 0.05f, shadow, text.c_str());
         CentredText(dl, at, h * 0.05f, white, text.c_str());

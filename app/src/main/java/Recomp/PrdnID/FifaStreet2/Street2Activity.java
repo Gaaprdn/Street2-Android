@@ -108,6 +108,7 @@ public class Street2Activity extends SDLActivity {
             else tellOfUpdate();
         });
         // 0.2.8: announcement from notice.json in the repo (text, button and link can change without a new build)
+        MoreGames.refresh(this);  // 0.3.10
         NoticeChecker.check(this, n -> {
             notice = n;
             if (!started) showStart();

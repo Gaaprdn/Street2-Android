@@ -1,9 +1,30 @@
 # Catatan bug dan riwayat (FIFA Street 2)
 
 ## Status
-Versi 0.2.18 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
+Versi 0.3.5 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
 
 ## Riwayat
+- 2026-12-26: permintaan pengguna: versi tetap 0.3.5 (menggantikan aturan naik versi). Nomor 0.3.6-0.3.10 di catatan hanya urutan perubahan.
+- 2026-12-26 (0.3.10; BELUM dibuild/diuji di HP): tombol SKIP saat video (DUGAAN: video = draw <= 4; Start saat boot, A
+  sesudahnya) dan MORE GAME di GENERAL dari more_games.json (MoreGames.java).
+- 2026-12-26 (0.3.9; BELUM dibuild/diuji di HP): melengkapi 0.3.8 (belum ada di repo yang diunggah). Gear/tombol atas ikut
+  disembunyikan saat boot; setelan MENU BUTTONS/MATCH LAYOUT tidak memunculkan tombol saat boot; judul = 2 detik tanpa video;
+  cadangan Start ke-8. DUGAAN: judul tidak memakai video latar; bila ya, tulisan tidak muncul dan perlu 8 ketukan.
+- 2026-12-26 (0.3.8; BELUM dibuild/diuji di HP): permintaan pengguna (screenshot EA BIG): video kembali 4:3, tombol muncul
+  sebelum Press Start, ganti teks. DUGAAN video: mode video mati 1,5 detik setelah bacaan .vp6 terakhir; kini ditahan
+  selama draw per frame <= 4. Adegan Start dari boot (scene_state.cpp), letak judul hanya DUGAAN. Teks game dikosongkan
+  lewat PatchRead (hud_diag.log "teks:" bila kena). Cek: intro penuh, tidak ada tombol, tulisan di judul, tombol muncul
+  sesudah Start, menu tidak ikut teregang.
+- 2026-12-26 (0.3.7; BELUM dibuild/diuji di HP): bar skor di FULL SCREEN masih salah (2 screenshot pengguna); FPS ditunda.
+  Dari screenshot: oranye hanya tampak di bagian bar yang berada di luar posisi asli (sebelum dimampatkan), jadi DUGAAN:
+  penutup bar digambar tidak dimampatkan. Di pertandingan draw dengan depth write dikecualikan (ext.y = 0). Diubah:
+  native/vulkan.cpp (ext.y = 1 untuk semua draw saat squeeze aktif; syarat w = 1 di shader tetap). Cek: FULL SCREEN,
+  bar kedua tim, juga efek 3D/bayangan tidak bergeser. Bila masih salah: periksa D3DDevice_Clear dengan rect dan HUD LOG.
+- 2026-12-26 (0.3.6, ROADMAP_FPS tahap 0; BELUM dibuild/diuji di HP): kunci fps 60 dibuka untuk 30 (UJI) agar kecepatan
+  game bisa diukur; log `perf: speed`. Diubah: menu.cpp, main.cpp, d3d8.cpp, version.h.
+  Dari baca kode: pada cap 30, BeatPublish menolak periode 33 ms, jadi thread vblank jalan sendiri di 60 Hz (cara (a)
+  tahap 1, 2 vblank per frame, sudah berlaku). DUGAAN: bila game tetap melambat di 30, ia menghitung per frame, bukan per
+  vblank, dan perlu cara (b): hook delta waktu (butuh default.xbe).
 - 2026-12-26 (0.3.5; BELUM dibuild/diuji): permintaan pengguna: video layar penuh. Diubah: files.cpp (NoteMovieRead), match_state.cpp,
   touch.cpp, vulkan.cpp (kMovieHlsl). DUGAAN: deteksi lewat bacaan .vp6; warna/bar dikenali dari piksel. Cek: intro, menu, adegan gelap.
 - 2026-12-26 (0.3.5; BELUM dibuild/diuji): pengguna: di INTERFACE WIDTH 16:9 bar benar, di FULL SCREEN isi bar muncul di ujung

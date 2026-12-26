@@ -1407,6 +1407,7 @@ private:
     VkShaderModule last_ps_ = VK_NULL_HANDLE;
     PsoKey last_pso_{};
     VkPipeline last_pipe_ = VK_NULL_HANDLE;
+    unsigned frame_draws_ = 0;  // draw sejak present terakhir, untuk tahu video masih tampil
     std::array<float, 192 * 4> last_vsc_{};  // without the render thread's count (g_vsc_counted) only
     uint64_t last_vsc_changes_ = 0;
     Alloc last_vc_{};
@@ -4281,6 +4282,7 @@ void VulkanBackend::Draw(const State& s, uint32_t prim, uint32_t start, uint32_t
         return;
     }
     g_perf.draws++;
+    frame_draws_++;
     if (g_hud_draw.load(std::memory_order_relaxed)) g_hud.draws++;
 
     // everything uploaded before the rendering: a full ring flushes
@@ -4298,7 +4300,9 @@ void VulkanBackend::Draw(const State& s, uint32_t prim, uint32_t start, uint32_t
     c.ext[0] = HudSqueezeFactor();
     // 0.2.9 (dari FIFA Street pertama 0.1.46): FIFA menggambar 2D-nya dengan depth test menyala, jadi syarat cukup tanpa depth WRITE;
     // w tepat 1 (ortografis) tetap syarat di shader.
-    c.ext[1] = c.ext[0] < 1.0f && !k.zwrite ? 1.0f : 0.0f;
+    // 0.3.7: depth WRITE tidak lagi mengecualikan. Penutup bar skor tidak ikut dimampatkan sehingga di FULL SCREEN isi bar
+    // muncul di ujung yang salah; geometri 3D perspektif tetap aman karena w-nya bukan 1.
+    c.ext[1] = c.ext[0] < 1.0f ? 1.0f : 0.0f;
     // 0.2.9 (dari FIFA Street pertama 0.1.48): di luar pertandingan semua draw di target 4:3 adalah lapisan 2D (teks dan ikon menu menulis
     // depth, jadi lolos syarat di atas hanya sebagian dan menu tampak melebar): ext.y = 2 memampatkan SEMUANYA (titik di tepi tetap penuh).
     if (c.ext[0] < 1.0f && !game::InMatch()) c.ext[1] = 2.0f;
@@ -4990,6 +4994,8 @@ void VulkanBackend::DrawFrame(Target* t, uint32_t index) {
     // FXAA and the colour style, off unless picked: the plain blit then
     uint32_t style = game::Opt().color_style;  // COLOR STYLE, 0 leaves the colours as the game draws them
     if (style != 4 && style != 5 && style != 6) style = 0;  // a style dropped in 0.1.16 saved earlier: as original
+    game::NoteFrameDraws(frame_draws_);
+    frame_draws_ = 0;
     const bool movie = t && game::MoviePlaying();
     if (movie) {
         vw = w;

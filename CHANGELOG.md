@@ -1,5 +1,16 @@
 ## 0.3.5 (belum dirilis, belum diuji di HP)
 
+- Tombol SKIP di pojok kanan bawah saat video; tombol lain disembunyikan.
+- Pengaturan > GENERAL: MORE GAME, judul dan tautan dari `more_games.json` di GitHub.
+- Dari boot sampai judul dilewati tidak ada tombol sama sekali, termasuk gear dan tombol atas.
+- Mengetuk untuk melewati video tidak lagi cepat memunculkan tombol.
+- Video pembuka tetap mengisi layar sampai selesai tampil (tidak kembali ke 4:3).
+- Tombol sentuh tidak muncul dari boot sampai layar Press Start dilewati; sentuh di mana saja = Start.
+- Layar judul: tulisan TOUCH TO CONTINUE; percobaan mengosongkan tulisan PRESS START milik game.
+- Percobaan perbaikan kedua bar skor di FULL SCREEN: gambar 2D yang menulis depth ikut dimampatkan bersama HUD.
+- Pengaturan > GRAPHICS: GAME FPS muncul lagi di Android, pilihan 60 (bawaan) dan 30 (UJI). Mode 30 mungkin membuat game
+  melambat; gunanya untuk diukur.
+- PERFORMANCE LOG: baris baru `perf: speed` (frame/s, vblank/s, vblank/frame).
 - Tulisan "Port by PrdnID" diganti "Fifa Street 2 PRDN Team (versi)"; chip versi di bawah panel dilebur ke tulisan itu.
 - Pengaturan > CREDITS: sub baru ENGINE berisi PrdnXBE.
 - Video mengisi layar: layar oranye diberi sisi oranye; video lain dipotong sedikit lalu direnggangkan.

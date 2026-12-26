@@ -21,6 +21,7 @@ namespace kernel {
 namespace {
 std::atomic<bool> g_in_match_file{false};
 std::atomic<long long> g_movie_read_ms{-100000};  // kapan file .vp6 terakhir dibaca
+std::atomic<bool> g_movie_hold{false};  // 0.3.8: video masih tampil walau file-nya sudah habis dibaca
 
 long long NowMs() {
     return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
@@ -69,7 +70,17 @@ void NoteMatchLive(bool) {}
 bool InMatchFile() { return kernel::MatchFlag(); }
 
 bool InMatch() { return kernel::MatchFlag(); }
-bool MoviePlaying() { return kernel::MovieFlag(); }
+bool MoviePlaying() { return kernel::MovieFlag() || kernel::g_movie_hold.load(); }
+
+std::atomic<bool> g_film{false};  // 0.3.10: video layar penuh (bukan video latar menu)
+bool FilmOnScreen() { return g_film.load(); }
+
+// dipanggil renderer tiap present. Frame video hanya beberapa draw; layar lain jauh lebih banyak (DUGAAN: batas 4)
+void NoteFrameDraws(unsigned draws) {
+    if (kernel::MovieFlag()) kernel::g_movie_hold = true;
+    else if (draws > 4 || kernel::MatchFlag()) kernel::g_movie_hold = false;
+    g_film = MoviePlaying() && draws <= 4 && !kernel::MatchFlag();
+}
 
 // trik render turunan NBA (potong render target sekunder, refleksi kubus, tabel FX, HudPhase) belum diverifikasi untuk FIFA Street 2:
 // tetap mati supaya menyalakan InMatch() tidak mengubah gambar 3D. Pemampatan HUD tidak lewat sini lagi (touch::HudSqueeze).

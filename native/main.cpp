@@ -265,7 +265,7 @@ void Load() {
     s.vsync = t["vsync"].value_or(s.vsync);
     s.join_ip = t["join_ip"].value_or(s.join_ip);
     if (t["defaults"].value_or(int64_t(0)) < kDefaults) PhoneFrameDefaults(s);
-    s.fps_cap = 60;  // only 60 for now (user's request), whatever an older settings file holds
+    if (s.fps_cap != 30) s.fps_cap = 60;  // 60, atau 30 sebagai mode uji; nilai lain dari file lama kembali 60
     for (const Option& o : kGame.options) {
         if (o.flag) *o.flag = t[o.key].value_or(*o.flag);
         else *o.value = t[o.key].value_or(*o.value);

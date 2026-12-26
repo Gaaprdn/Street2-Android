@@ -1,4 +1,5 @@
 // the settings: their rows (app::rows, which the game's options menu shows, src/game/options_menu.cpp) and the panel on F10
+#include <fstream>
 #include <algorithm>
 #include <atomic>
 #include <cctype>
@@ -148,7 +149,11 @@ constexpr uint32_t kAudioOutputs[] = {audio::kOutputAuto, audio::kOutputMono, au
 const char* const kAudioOutputNames[] = {"AUTOMATIC", "MONO", "2.0 STEREO", "5.1 SURROUND"};
 const char* const kLanguageNames[] = {"ENGLISH", "FRENCH", "GERMAN", "ITALIAN", "SPANISH",
                                       "INDONESIAN"};  // as game::kLanguages
+#ifdef __ANDROID__
+constexpr uint32_t kFpsCaps[] = {30, 60};  // 30: untuk mengukur kecepatan game (ROADMAP_FPS tahap 0); 45/90/120 belum
+#else
 constexpr uint32_t kFpsCaps[] = {30, 45, 60, 90, 120};
+#endif
 
 int StepIndex(int index, int step, int count) {
     if (count <= 0) return 0;
@@ -385,9 +390,7 @@ constexpr Row kGraphicsRows[] = {
 #ifndef __ANDROID__  // Android always presents FIFO (WantFifo), the switch would do nothing there
     {Kind::Value, kVsync, "VERTICAL SYNC"},
 #endif
-#ifndef __ANDROID__  // Android runs at 60 only for now (app::Load)
     {Kind::Value, kMaxFps, "GAME FPS"},
-#endif
     // FIFA STREET: the panel shows the CPU's and GPU's load and temperatures (and the battery's) under the frame rate;
     // SIMPLE: the same numbers in one line at top centre, coloured by how hard the phone works; OFF: none
     {Kind::Value, kFpsOverlay, "FPS OVERLAY"},
@@ -414,9 +417,7 @@ constexpr Row kGraphicsCustomRows[] = {
 #ifndef __ANDROID__  // Android always presents FIFO (WantFifo), the switch would do nothing there
     {Kind::Value, kVsync, "VERTICAL SYNC"},
 #endif
-#ifndef __ANDROID__  // Android runs at 60 only for now (app::Load)
     {Kind::Value, kMaxFps, "GAME FPS"},
-#endif
     // FIFA STREET: the panel shows the CPU's and GPU's load and temperatures (and the battery's) under the frame rate;
     // SIMPLE: the same numbers in one line at top centre, coloured by how hard the phone works; OFF: none
     {Kind::Value, kFpsOverlay, "FPS OVERLAY"},
@@ -486,6 +487,7 @@ constexpr Row kGeneralRows[] = {
     // devbug40 (the player's request): update check and bug report in the settings (the report is put together automatically)
     {Kind::Link, kCheckUpdates, "CHECK UPDATE"},
     {Kind::Link, kReportBug, "REPORT BUG"},
+    {Kind::Heading, kMoreGames, "MORE GAME"},
 };
 
 // 0.2.6: the same page with the developer rows, shown once developer mode is on (10 taps on \"N Yoga P\" in CREDITS)
@@ -494,6 +496,7 @@ constexpr Row kGeneralDevRows[] = {
     {Kind::Value, kAudioOutput, "AUDIO OUTPUT"},
     {Kind::Link, kCheckUpdates, "CHECK UPDATE"},
     {Kind::Link, kReportBug, "REPORT BUG"},
+    {Kind::Heading, kMoreGames, "MORE GAME"},
     {Kind::Heading, -1, "DEVELOPER"},
     {Kind::Value, kGpuLog, "GPU LOG"},
     {Kind::Value, kPerfLog, "PERFORMANCE LOG"},
@@ -648,6 +651,9 @@ bool StepDisplayRow(int id, int step, Settings& s, char (&text)[64]) {
             if (std::find(std::begin(kFpsCaps), std::end(kFpsCaps), s.fps_cap) == std::end(kFpsCaps)) s.fps_cap = 60;
             uint32_t cap = kFpsCaps[StepTable(kFpsCaps, s.fps_cap, step)];
             std::snprintf(text, sizeof(text), cap == 60 ? "%u (DEFAULT)" : "%u", cap);
+#ifdef __ANDROID__
+            if (cap == 30) std::snprintf(text, sizeof(text), "30 (UJI)");
+#endif
             return true;
         }
         default:
@@ -848,6 +854,34 @@ std::string KeyText(std::string keys) {
     if (keys.empty()) return kUnbound;
     for (char& c : keys) c = c == ',' ? '/' : char(std::toupper(uint8_t(c)));
     return keys;
+}
+
+// 0.3.10: MORE GAME. Daftar ditulis MoreGames.java (dari more_games.json di GitHub), satu baris "judul<TAB>tautan".
+constexpr int kMoreGames = -7;  // id baris Heading khusus
+
+void MoreGamesList() {
+#ifdef __ANDROID__
+    static std::vector<std::pair<std::string, std::string>> games;
+    static std::chrono::steady_clock::time_point read_at{};
+    const auto now = std::chrono::steady_clock::now();
+    if (now - read_at > std::chrono::seconds(3)) {
+        read_at = now;
+        games.clear();
+        const char* dir = SDL_GetAndroidInternalStoragePath();
+        std::ifstream in(std::string(dir ? dir : "") + "/more_games.tsv");
+        for (std::string line; std::getline(in, line);) {
+            const size_t tab = line.find('\t');
+            if (tab != std::string::npos) games.emplace_back(line.substr(0, tab), line.substr(tab + 1));
+        }
+    }
+    if (games.empty()) return;
+    Section("MORE GAME");
+    for (size_t i = 0; i < games.size(); i++) {
+        ImGui::PushID(int(i));
+        if (ImGui::Button(games[i].first.c_str(), ImVec2(ImGui::GetContentRegionAvail().x, 0))) SDL_OpenURL(games[i].second.c_str());
+        ImGui::PopID();
+    }
+#endif
 }
 
 // as options_menu.cpp's captions
@@ -1168,6 +1202,7 @@ void DrawRows(int page) {
         const Row& r = list[i];
         if (r.kind == Kind::Heading) {
             if (r.id == kCheatNote) TelegramNote();
+            else if (r.id == kMoreGames) MoreGamesList();
             else if (i) Section(r.label);  // 0.6.48: the first heading is the tab's own, left out as in the picture
         }
         else if (r.kind == Kind::Value) ValueRow(r);
