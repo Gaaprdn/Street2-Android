@@ -4,6 +4,9 @@
 Versi 0.3.6 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
 
 ## Riwayat
+- 2026-12-27 (0.3.8 UJI; BELUM dibuild/diuji di HP): TERUKUR (hud_diag.log TECNO 0.3.4): macet Amsterdam terjadi sesudah
+  tex 256x256 dibaca dari render target, sebelum script_intro_01. Pixel 7a melewati titik itu. DUGAAN: pembacaan itu
+  memicu macet di sebagian Mali. UJI: diganti hitam di native/vulkan.cpp. ETC2/min16float dikembalikan seperti semula.
 - 2026-12-27 (0.3.7, diminta pengguna; BELUM dibuild/diuji di HP): tombol muncul di judul setelah video lama. Aturan baru:
   SKIP, lalu Start, lalu tombol hanya bila sudah masuk menu (Prime.mus dibuka). BELUM DIUJI: pemasangan baru tanpa save.
 - 2026-12-27 (0.3.7; BELUM dibuild/diuji di HP): TERUKUR (crash.log 0.3.4, TECNO LH8n, 2026-12-23 00:46): sistem mematikan

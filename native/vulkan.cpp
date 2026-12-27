@@ -3619,6 +3619,8 @@ VkImageView VulkanBackend::BindTexture(const State& s, int stage, DrawTextures& 
     }
     if (tit != targets_.end() && !d.cube && d.depth == 1 && !fi.compressed) {
         if (hudlog::Budget(uint64_t(d.data ? d.data : s.textures[size_t(stage)]) << 8 | 108, 1)) hudlog::Once("tex %08X %s %ux%u read from a RENDER TARGET (not from guest memory)", d.data, fi.name, d.width, d.height);
+        // 0.3.8 (UJI): render target 256x256 (terlihat saat Amsterdam) diganti tekstur hitam, hanya Mali
+        if (d.linear && d.width == 256 && d.height == 256 && props_.vendorID == 0x13B5) return VK_NULL_HANDLE;
         return BindTargetTexture(s, stage, d, tit->second, true, stages);
     }
     if (tit != targets_.end() && d.cube && !fi.depth && !fi.compressed)

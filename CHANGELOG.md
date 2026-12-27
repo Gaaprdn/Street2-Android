@@ -1,3 +1,7 @@
+## 0.3.8 (belum dibuild, belum diuji di HP)
+
+- Uji macet Amsterdam di Mali: render target 256x256 diganti tekstur hitam (efek terkait bisa hilang).
+
 ## 0.3.7 (belum dirilis, belum dibuild, belum diuji di HP)
 
 - Saat game diminimize: thread game, vblank, dan audio dijeda; jam internal diperlambat. Tujuannya mengurangi CPU di background.
