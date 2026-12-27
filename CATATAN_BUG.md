@@ -4,6 +4,11 @@
 Versi 0.3.6 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
 
 ## Riwayat
+- 2026-12-27 (0.3.9; BELUM dibuild/diuji): TERUKUR dari fe.viv: Press Start = f_BOOT_i_0900, Save Game Options = f_BOOT_i_0300.
+  Pencatat di text_patch.cpp. BELUM DIKETAHUI: fe.viv dibaca per layar atau sekaligus. Cek log "layar:" sesudah judul.
+- 2026-12-27 (0.3.9; BELUM dibuild/diuji di HP): screenshot pengguna: mentok di Save Game Options, tombol hilang, TOUCH TO
+  CONTINUE masih tampil. DUGAAN (dari baca kode): layar itu muncul sebelum Prime.mus dibuka, jadi adegan tetap Start.
+  Diubah: scene_state.cpp (boot berakhir saat TitleDone: saveimage.xbx dibuka, tanpa timer). Cek: pasang baru tanpa save.
 - 2026-12-27 (0.3.8 UJI; BELUM dibuild/diuji di HP): TERUKUR (hud_diag.log TECNO 0.3.4): macet Amsterdam terjadi sesudah
   tex 256x256 dibaca dari render target, sebelum script_intro_01. Pixel 7a melewati titik itu. DUGAAN: pembacaan itu
   memicu macet di sebagian Mali. UJI: diganti hitam di native/vulkan.cpp. ETC2/min16float dikembalikan seperti semula.

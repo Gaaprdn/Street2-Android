@@ -28,6 +28,8 @@ void SceneRearmTitle() {
 }
 Scene FrontScene() {
     if (InMatch()) EndBoot("pertandingan");
+    // 0.3.9 (aturan pengguna): begitu layar judul dilewati, tombol muncul. TERUKUR: saveimage.xbx dibuka tepat saat itu
+    else if (TitleDone()) EndBoot("judul dilewati");
     else if (g_started && g_menu) EndBoot("Start, masuk menu");
     return g_boot ? Scene::Start : Scene::Off;
 }

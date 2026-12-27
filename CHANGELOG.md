@@ -1,3 +1,8 @@
+## 0.3.9 (belum dibuild, belum diuji di HP)
+
+- hud_diag.log mencatat pembacaan fe.viv dan nama layarnya (perlu HUD LOG aktif).
+- Perbaikan: macet di Save Game Options (tombol tidak muncul). Tombol sekarang muncul begitu layar judul dilewati.
+
 ## 0.3.8 (belum dibuild, belum diuji di HP)
 
 - Uji macet Amsterdam di Mali: render target 256x256 diganti tekstur hitam (efek terkait bisa hilang).
