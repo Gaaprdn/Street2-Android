@@ -4,6 +4,6 @@
 // Setiap kenaikan ditulis di CHANGELOG.md. Riwayat versi port NBA Street V3 ada di arsip/CHANGELOG_NBA.md.
 #define APP_VERSION "0.3.9"
 // Label tahap di chip versi panel pengaturan ("v0.1.0 (Beta)"); kosongkan ("") saat rilis stabil.
-#define APP_VERSION_STAGE ""
+#define APP_VERSION_STAGE "Tester"
 // Nama di bawah dipakai UI (menu.cpp, main.cpp) dan baris pertama semua log; isinya sama dengan nomor versi di atas.
-#define APP_VERSION_FULL APP_VERSION
+#define APP_VERSION_FULL APP_VERSION " (" APP_VERSION_STAGE ")"

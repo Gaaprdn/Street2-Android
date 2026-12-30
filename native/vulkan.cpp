@@ -1600,7 +1600,7 @@ bool VulkanBackend::PickDevice() {
             pd_ = pd;
             props_ = p;
             api_ = api;
-            g_relaxed_combiners = p.vendorID == 0x13B5;  // ARM Mali
+            g_relaxed_combiners = false;  // 0.3.10 (UJI): min16float Mali dimatikan (DEVICE_LOST)
             if (g_relaxed_combiners) LOGR("vulkan: Mali, pixel combiner 16-bit");
             qfam_ = q;
             time_bits_ = qs[q].timestampValidBits;
@@ -2719,7 +2719,7 @@ VkPipeline VulkanBackend::FullScreenPipeline(const char* hlsl, const char* ps_en
 
 // shadercache/preload.bin: its header, then records, each a tag and what it lists
 constexpr uint32_t kListMagic = 0x4C50574D;  // "MWPL"
-constexpr uint32_t kListVersion = 2;
+constexpr uint32_t kListVersion = 3;
 constexpr uint32_t kListShader = 1, kListPipeline = 2;  // a record's tag: a shader's key and hash, a PsoKey
 
 VkPipeline VulkanBackend::EnsurePipeline(const PsoKey& k, VkShaderModule vs, VkShaderModule ps) {
@@ -3405,7 +3405,8 @@ bool VulkanBackend::CreateTexture(Tex& tx, const TextureDesc& d, const FormatInf
     // colours already have, or A1R5G5B5 when the texture uses the 1-bit alpha. MAX keeps 8-bit BGRA
     tx.max_q = game::TextureFull();
     // Mali: di bawah MAX semua DXT (1, 3, 5) di-transcode ke ETC2: 4 atau 8 bit per texel. Tekstur 3D tetap jalur lama
-    const bool etc = tx.decode && !tx.max_q && d.depth <= 1 && props_.vendorID == 0x13B5 && feats_.textureCompressionETC2;
+    const bool etc = false && tx.decode &&  // 0.3.10 (UJI): ETC2 Mali dimatikan (DEVICE_LOST)
+                      !tx.max_q && d.depth <= 1 && props_.vendorID == 0x13B5 && feats_.textureCompressionETC2;
     if (etc) {
         const bool alpha = fi.host != Host::BC1 || Bc1HasAlpha(static_cast<const uint8_t*>(kernel::HostPtr(d.data)), TotalSize(d));
         tx.pack = alpha ? 4 : 3;
@@ -3619,9 +3620,7 @@ VkImageView VulkanBackend::BindTexture(const State& s, int stage, DrawTextures& 
     }
     if (tit != targets_.end() && !d.cube && d.depth == 1 && !fi.compressed) {
         if (hudlog::Budget(uint64_t(d.data ? d.data : s.textures[size_t(stage)]) << 8 | 108, 1)) hudlog::Once("tex %08X %s %ux%u read from a RENDER TARGET (not from guest memory)", d.data, fi.name, d.width, d.height);
-        // 0.3.8 (UJI): render target 256x256 (terlihat saat Amsterdam) diganti tekstur hitam, hanya Mali
-        if (d.linear && d.width == 256 && d.height == 256 && props_.vendorID == 0x13B5) return VK_NULL_HANDLE;
-        return BindTargetTexture(s, stage, d, tit->second, true, stages);
+                return BindTargetTexture(s, stage, d, tit->second, true, stages);
     }
     if (tit != targets_.end() && d.cube && !fi.depth && !fi.compressed)
         if (VkImageView v = BindCubeTargets(stage, d, stages)) return v;

@@ -4,6 +4,9 @@
 Versi 0.3.6 Beta (kode saja, BELUM dibuild, BELUM diuji di HP). Riwayat port NBA: `arsip/CATATAN_BUG_NBA.md`.
 
 ## Riwayat
+- 2026-12-30 (0.3.9 Tester, UJI; BELUM dibuild/diuji): TERUKUR (crash.log, RMX3561, mt6895): vkWaitForFences -4 (DEVICE_LOST), bukan
+  timeout, juga di 0.3.9. Log tidak menyebut venue; DUGAAN ini macet Amsterdam. DUGAAN sebab: jalur khusus Mali. UJI: ETC2 dan
+  min16float dimatikan, hitam 256x256 dicabut, kListVersion 3. Bila tetap macet, keduanya bukan sebab.
 - 2026-12-27 (0.3.9; BELUM dibuild/diuji): TERUKUR dari fe.viv: Press Start = f_BOOT_i_0900, Save Game Options = f_BOOT_i_0300.
   Pencatat di text_patch.cpp. BELUM DIKETAHUI: fe.viv dibaca per layar atau sekaligus. Cek log "layar:" sesudah judul.
 - 2026-12-27 (0.3.9; BELUM dibuild/diuji di HP): screenshot pengguna: mentok di Save Game Options, tombol hilang, TOUCH TO

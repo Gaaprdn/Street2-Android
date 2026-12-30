@@ -1,3 +1,7 @@
+## 0.3.9 (Tester) (belum dibuild, belum diuji di HP)
+
+- Uji macet di Mali: ETC2 dan shader 16-bit dimatikan, uji render target 256x256 dari 0.3.8 dicabut. Pemakaian memori tekstur naik.
+
 ## 0.3.9 (belum dibuild, belum diuji di HP)
 
 - hud_diag.log mencatat pembacaan fe.viv dan nama layarnya (perlu HUD LOG aktif).
